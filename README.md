@@ -4,6 +4,8 @@
 
 上游表现层工具（如 `StarRail-MagicData` 视觉图鉴、养成计算器、OCR 等）均通过 `StarRail-Toolbox` 或本地路径定位，共同读取本机统一的 `<dataRoot>/data/` 数据目录。
 
+> 完整生态对接约束见 **[docs/CONTRACT.md](docs/CONTRACT.md)**。
+
 ## 三层按需分包（GitHub Release 附件）
 
 每次发布均附带同名 `.sha256` 校验文件及独立顶层 `manifest.json`（`schema: "starrail-core-v1"`）：
