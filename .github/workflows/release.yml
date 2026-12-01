@@ -1,0 +1,92 @@
+name: Build and Release StarRailCore
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (leave blank to read VERSION file)"
+        required: false
+        default: ""
+      game_version:
+        description: "Game version label (leave blank to use data.json meta)"
+        required: false
+        default: ""
+      offline:
+        description: "Build from committed data/raw snapshot only"
+        type: boolean
+        required: false
+        default: false
+      publish:
+        description: "Create/update GitHub Release with dist/* assets"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build data and assets
+        run: |
+          if [ "${{ inputs.offline }}" = "true" ]; then
+            python scripts/build.py --offline
+          else
+            python scripts/build.py
+          fi
+
+      - name: Validate and pack three-tier archives
+        run: |
+          VER="${{ inputs.version }}"
+          if [ -z "$VER" ] && [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          ARGS=()
+          if [ -n "$VER" ]; then
+            ARGS+=(--version "$VER")
+          fi
+          if [ -n "${{ inputs.game_version }}" ]; then
+            ARGS+=(--game-version "${{ inputs.game_version }}")
+          fi
+          python scripts/pack.py "${ARGS[@]}"
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: starrail-core-dist
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then
+            VER="${{ inputs.version }}"
+            if [ -z "$VER" ]; then
+              VER="$(tr -d '[:space:]' < VERSION)"
+            fi
+            TAG="v${VER}"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "StarRailCore ${TAG}" --generate-notes
+          fi
