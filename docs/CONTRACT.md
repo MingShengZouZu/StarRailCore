@@ -1,4 +1,4 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.5.2）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.5.3）
 
 > 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、安全基线、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
 >
@@ -673,9 +673,14 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 6. **`## 6. 免责声明与开源协议`**：声明游戏美术与文本版权归属米哈游（HoYoverse），本项目仅作非商业工具与数据展示，附上游致谢与 `LICENSE` 链接。
 
 ### 9.4 GitHub Release 发布页标准格式与改动收口闭环门禁
-- **改动收口与推送/发版闭环规范（防漏推漏发）**：
-  - 凡完成一轮面向用户的整改、功能新增或 Bug 修复且用户要求收口/发布时，必须一次性走完完整闭环：① 运行本地测试与 `check_repo_contract.py` 全绿；② 同步递增 `module.json.version`（及 `VERSION`/`pyproject.toml`）并重新构建 `dist/` 双包 + `.sha256`；③ `git commit` 并推送至 `origin/main`；④ 打对应 `v<ver>` Tag 并发布/更新 GitHub Release 与全部资产。
-  - **严禁**只改完本地代码就结束交付而遗漏推送或 Release 同步；若用户明确指示“先改本地、暂不推送”，回复末尾须醒目标注「当前仅本地落盘，尚未推送/发布」。
+- **改动收口与推送/发版闭环规范（防漏推漏发、防漏截图）**：
+  - 凡完成一轮面向用户的整改、功能新增或 Bug 修复且用户要求收口/发布时，必须一次性走完完整 5 步闭环：
+    1. **UI 变更自动重截**：若本次涉及任何界面可见改动（布局、视觉、组件、状态条、弹窗等），**必须由助手在收口阶段自动启动本地服务并通过脚本/浏览器自动重新截取 `docs/screenshots/`（≤ 500 KB、脱敏无 UID/路径）并同步更新 `README.md` 描述**，严禁跳过或甩给用户手动截图；
+    2. 运行本地测试与 `check_repo_contract.py` 全绿；
+    3. 同步递增 `module.json.version`（及 `VERSION`/`pyproject.toml`）并重新构建 `dist/` 双包 + `.sha256`；
+    4. `git commit` 并推送至 `origin/main`；
+    5. 打对应 `v<ver>` Tag 并发布/更新 GitHub Release 与全部资产。
+  - **严禁**只改完本地代码就结束交付而遗漏自动重截、推送或 Release 同步；若用户明确指示“先改本地、暂不推送”，回复末尾须醒目标注「当前仅本地落盘，尚未推送/发布」。
 - **发版前主页同步门禁**：每次打 Tag 发版前须自检：① 若 UI/功能大改，`docs/screenshots/` 与 `README.md` 已同步更新；② About 简介与生态互联表无死链、无旧名；③ Release 资产命名符合第 7 节约定且附带 `.sha256`。
 - **标题格式**：`v<x.y.z> — <一句简体中文核心摘要>`
 - **正文骨架**：
@@ -688,6 +693,8 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ## 修订记录
 
+- **v2.5.3（2026-12-02）**：
+  - 将**「UI 可见改动自动重截 `docs/screenshots/` 并刷新 `README.md`」**正式前置为 §9.4 收口闭环的第 1 步，明确须由助手自动完成抓图更新，严禁跳过或留给用户手动截取。
 - **v2.5.2（2026-12-02）**：
   - **精修 §8.6 资源状态胶囊与图标美学硬红线**：严禁使用系统彩色 Emoji（⚡ 🔋 💎 等）充当界面图标；确立资源图标两级标准（首选 `StarRailCore` 原版游戏图标，备选 `16×16` 单色线性星轨金/星灰 SVG），并收紧为低对比度一体式毛玻璃微胶囊。
   - **新增 §9.4 改动收口与推送/发版闭环规范**：明确完成用户整改/发版任务时须一次性完成自检 → 版本号递增/重新打包 → commit & push → Tag & Release 资产同步，杜绝漏推漏发。

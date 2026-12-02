@@ -26,7 +26,7 @@
 - **独立运行闭环与可视化下载进度（§5.4）**：
   - 强依赖 `StarRailCore` 的模块须支持 3 步星轨居中缺库引导与按 `requires` 零重依赖自拉底库（增量合并 `manifest.json`）；本体更新优先拉取 `*-app-patch.zip` 校验并支持失败回滚（`html.sr-embedded` 内嵌态避让由 Toolbox 统一更新）。
   - 所有下载/更新操作必须在 Web UI 内提供可视化进度条（阶段、百分比、已下载/总大小、速率、镜像源、取消/重试，`tabular-nums` 防抖动），**严禁弹出命令行黑窗或无反馈假死**；体力/燃料等状态采用一体式毛玻璃轻胶囊按模块分级展示，**严禁使用系统彩色 Emoji 充当 UI 图标**（优先用底库原版游戏图标，备选 `16×16` 单色线性星轨金/灰 SVG）；更新面板保持极简双卡片/抽屉且不得在 WebView2 中用 `<a target="_blank">` 触发更新（§8.6）。
-- **收口推送与发版闭环（§9.4）**：凡完成面向用户的整改/发版任务，须一次性走完「测试与体检 → 版本递增与重新打包 → `git commit` & `push` → Tag 与 GitHub Release 资产同步」闭环，严禁只改本地却漏推漏发；若暂不推送须在回复末尾显式提醒。
+- **收口推送与发版闭环（§9.4）**：凡完成面向用户的整改/发版任务，须一次性走完「① 若有 UI 可见改动，自动启本地服务并重截 `docs/screenshots/` 与刷新 `README.md`（严禁跳过或甩给用户手动截）→ ② 测试与体检全绿 → ③ 版本递增与重新打包 → ④ `git commit` & `push` → ⑤ Tag 与 GitHub Release 资产同步」闭环，严禁只改本地却漏截/漏推/漏发；若暂不推送须在回复末尾显式提醒。
 - **根目录清洁与零隐私泄露**：
   - 仓库根目录只保留标准元信息与配置文件（`.gitignore`、`AGENTS.md`、`LICENSE`、`README.md`、`VERSION`、`module.json`、`pyproject.toml`、`requirements.txt`）；业务源码/前端/`.bat` 须归入子目录；`.gitignore` 必须覆盖 `*.exe`、`*.exe.config`、`_internal/`、`build/`、`dist/`、`__pycache__/`、`.pytest_cache/`、`*.log`。
   - 打包输出目录统一为 `dist/`；绿色发行包解压根目录只留主程序 `<DirName>.exe`、`<DirName>.exe.config`、`module.json` 与运行时必需目录。
