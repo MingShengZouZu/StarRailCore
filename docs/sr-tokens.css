@@ -1,0 +1,57 @@
+/* ==========================================================================
+ * StarRailHub Design System v1 — 标准 CSS Token 参考模板
+ * 唯一上游源：MingShengZouZu/StarRailCore/docs/sr-tokens.css
+ * 对应规范：docs/CONTRACT.md §8.1（v2.2.1）
+ * 说明：本文件仅为跨仓库开发参考模板，不打入 core-meta.zip 运行态数据包。
+ * ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* 1. 底色与层次（深空黑曜石系） */
+  --sr-bg: #080b14;                      /* 页面与 WebView2 初始底色（BG_COLOR 同步为此值） */
+  --sr-bg-2: #0e1320;                    /* 次级背景 / 侧边栏 / 弹窗底 */
+  --sr-surface: rgba(15, 20, 33, 0.84);  /* 标准卡片与面板底 */
+  --sr-surface-hi: rgba(22, 28, 46, 0.92); /* 悬停 / 抬升态卡片底 */
+
+  /* 2. 描边与分割线（香槟金微光系） */
+  --sr-line: rgba(228, 195, 120, 0.16);      /* 常规边框与分割线 */
+  --sr-line-strong: rgba(228, 195, 120, 0.42); /* 悬停 / 聚焦 / 选中边框 */
+
+  /* 3. 文字层级 */
+  --sr-txt: #edf0f7;                     /* 主正文与标题 */
+  --sr-txt-2: #c6cfdf;                   /* 次要说明文案 */
+  --sr-dim: #8f9bb2;                     /* 弱提示 / 标签 / 占位符 */
+
+  /* 4. 品牌主色与辅助色（全生态统一以星穹香槟金为主强调色） */
+  --sr-gold: #e4c378;                    /* 品牌主色、选中态、主操作强调 */
+  --sr-gold-hi: #f6e0a2;                 /* 金色高光文字 / 悬停态 */
+  --sr-gold-soft: rgba(228, 195, 120, 0.14); /* 金色柔和底色 */
+  --sr-tech: #6ea8fe;                    /* 科技蓝辅助色（进度条 / 信息提示 / 次级链接） */
+  --sr-tech-soft: rgba(110, 168, 254, 0.14);
+
+  /* 5. 语义状态色（全生态统一） */
+  --sr-ok: #34d399;
+  --sr-ok-soft: rgba(52, 211, 153, 0.14);
+  --sr-warn: #f5b95b;
+  --sr-warn-soft: rgba(245, 185, 91, 0.14);
+  --sr-danger: #ef6f7c;
+  --sr-danger-soft: rgba(239, 111, 124, 0.14);
+
+  /* 6. 稀有度色（角色 / 光锥 / 材料 / 遗器统一） */
+  --sr-r5: #e0b45c;
+  --sr-r4: #b07fe0;
+  --sr-r3: #5a9fd4;
+  --sr-r2: #6cbb8a;
+  --sr-r1: #8a8f99;
+
+  /* 7. 圆角与动效基准 */
+  --sr-radius: 12px;                     /* 面板 / 卡片 */
+  --sr-radius-sm: 8px;                   /* 按钮 / 输入框 / 下拉 */
+  --sr-radius-pill: 999px;               /* 徽章 / 筛选胶囊 */
+  --sr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sr-ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --sr-dur-fast: 150ms;
+  --sr-dur-mid: 240ms;
+  --sr-dur-slow: 360ms;
+}

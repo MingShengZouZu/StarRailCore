@@ -1,6 +1,8 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.1）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.2.1）
 
-> 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRail-Toolbox`、`StarRail-MagicData`、`StarRail-Calc`、`StarRailOCR` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、**Toolbox 多标签内嵌宿主协议**与发版规范。可直接同步至各独立仓库作为开发与发版基准。
+> 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRail-Toolbox`、`StarRail-MagicData`、`StarRail-Calc`、`StarRailOCR` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
+>
+> **单点维护约定（防多仓漂移）**：本规范以 **`MingShengZouZu/StarRailCore/docs/CONTRACT.md`** 为唯一上游修订源。所有跨模块契约变更均须先在 `StarRailCore` 落盘并递增版本号，其余应用仓库优先直接链接该线上地址；若需在本地保留镜像副本，须只读同步并在文档头部注明对应的基准版本，严禁在下游仓库单边分叉修改。
 
 ---
 
@@ -341,8 +343,155 @@ Toolbox 的「我的模块」大图标启动台与「模块商店」列表直接
 
 ---
 
+## 8. 统一视觉与设计语言规范（StarRailHub Design System v1）
+
+为确保 `StarRail-Toolbox`、`StarRail-MagicData`、`StarRail-Calc`、`StarRailOCR` 及未来所有桌面子模块在独立运行与 Toolbox 多标签页内嵌切换时具备高度一致的“全家桶”观感，全生态统一以**「星穹黑金智库 / 列车终端（Astral Express Data Bank）」**作为基准视觉语言。
+
+### 8.1 标准色彩与 CSS Token（`--sr-*`）
+所有前端模块必须在 `:root` 中定义并优先使用以下标准变量（旧模块可保留原有变量别名映射到 `--sr-*`，逐步收敛；禁止各模块自行切换主强调色导致蓝紫/金黑分裂）。
+
+> **Token 参考模板**：`StarRailCore` 仓库提供独立的纯参考样式文件 [docs/sr-tokens.css](sr-tokens.css) 供各前端仓直接拷贝或校验对齐，避免手抄色值漂移；该文件仅存于源码仓 `docs/`，**不打入 `core-meta.zip`** 运行态数据包。
+
+```css
+:root {
+  color-scheme: dark;
+
+  /* 1. 底色与层次（深空黑曜石系） */
+  --sr-bg: #080b14;                      /* 页面与 WebView2 初始底色（BG_COLOR 同步为此值） */
+  --sr-bg-2: #0e1320;                    /* 次级背景 / 侧边栏 / 弹窗底 */
+  --sr-surface: rgba(15, 20, 33, 0.84);  /* 标准卡片与面板底 */
+  --sr-surface-hi: rgba(22, 28, 46, 0.92); /* 悬停 / 抬升态卡片底 */
+
+  /* 2. 描边与分割线（香槟金微光系） */
+  --sr-line: rgba(228, 195, 120, 0.16);      /* 常规边框与分割线 */
+  --sr-line-strong: rgba(228, 195, 120, 0.42); /* 悬停 / 聚焦 / 选中边框 */
+
+  /* 3. 文字层级 */
+  --sr-txt: #edf0f7;                     /* 主正文与标题 */
+  --sr-txt-2: #c6cfdf;                   /* 次要说明文案 */
+  --sr-dim: #8f9bb2;                     /* 弱提示 / 标签 / 占位符 */
+
+  /* 4. 品牌主色与辅助色（全生态统一以星穹香槟金为主强调色） */
+  --sr-gold: #e4c378;                    /* 品牌主色、选中态、主操作强调 */
+  --sr-gold-hi: #f6e0a2;                 /* 金色高光文字 / 悬停态 */
+  --sr-gold-soft: rgba(228, 195, 120, 0.14); /* 金色柔和底色 */
+  --sr-tech: #6ea8fe;                    /* 科技蓝辅助色（进度条 / 信息提示 / 次级链接） */
+  --sr-tech-soft: rgba(110, 168, 254, 0.14);
+
+  /* 5. 语义状态色（全生态统一） */
+  --sr-ok: #34d399;
+  --sr-ok-soft: rgba(52, 211, 153, 0.14);
+  --sr-warn: #f5b95b;
+  --sr-warn-soft: rgba(245, 185, 91, 0.14);
+  --sr-danger: #ef6f7c;
+  --sr-danger-soft: rgba(239, 111, 124, 0.14);
+
+  /* 6. 稀有度色（角色 / 光锥 / 材料 / 遗器统一） */
+  --sr-r5: #e0b45c;
+  --sr-r4: #b07fe0;
+  --sr-r3: #5a9fd4;
+  --sr-r2: #6cbb8a;
+  --sr-r1: #8a8f99;
+
+  /* 7. 圆角与动效基准 */
+  --sr-radius: 12px;                     /* 面板 / 卡片 */
+  --sr-radius-sm: 8px;                   /* 按钮 / 输入框 / 下拉 */
+  --sr-radius-pill: 999px;               /* 徽章 / 筛选胶囊 */
+  --sr-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sr-ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --sr-dur-fast: 150ms;
+  --sr-dur-mid: 240ms;
+  --sr-dur-slow: 360ms;
+}
+```
+
+- **背景氛围层**：允许在 `--sr-bg` 之上叠加极淡的金色/科技蓝径向光晕与 `48px` 星轨微网格（`rgba(228, 195, 120, 0.028)`），可选引用 `StarRailCore` 提供的 `assets/bg/starfield.png`。
+- **WebView2 原生窗口底色**：所有桌面应用在 `webview.create_window(..., background_color="#080b14")` 中统一使用 `#080b14`，避免冷启动或切页时出现色差闪烁。
+
+### 8.2 字体与排版规范
+- **统一字体栈**：
+  ```css
+  font-family: "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  ```
+- **等宽数字（强制）**：所有面板属性、养成材料数量、体力计时、版本号、端口号、百分比进度条必须声明 `font-variant-numeric: tabular-nums;`，确保数值刷新或切换时不发生水平抖动。
+- **正文字号基准**：桌面正文 `14px ~ 15px`（行高 `1.55 ~ 1.6`），弱提示与徽章 `12px ~ 12.5px`，模块主标题 `17px ~ 18px`。
+
+### 8.3 窗口外壳、顶栏与内嵌态一致性
+1. **无边框桌面窗口外框**：独立窗口态（`body.desktop-frameless`）统一保留 `1px` 细金内描边（`box-shadow: inset 0 0 0 1px rgba(228, 195, 120, 0.18)`）。
+2. **顶栏与导航高度**：
+   - 独立窗口态顶栏高度 `52px ~ 56px`，毛玻璃底 `rgba(8, 11, 20, 0.86)` + `backdrop-filter: blur(14px)`，底边带星金微光细线。
+   - 右侧窗口控制按钮（最小化 / 最大化 / 关闭）统一尺寸 `32px × 28px`、圆角 `6px`，关闭键悬停态统一红底白字（`rgba(239, 111, 124, 0.85)`）。
+   - **Toolbox 内嵌态（`html.sr-embedded`）**：隐藏自身品牌标题、拖拽区与窗口控制键；若模块自带二级导航栏，统一收紧至 `44px` 高度并左对齐，与 Toolbox 顶部多标签栏无缝衔接。
+3. **布局防抖与滚动条**：
+   - 必须声明 `html { scrollbar-gutter: stable; overflow-x: clip; }`，防止筛选/切页导致滚动条显隐引发页面横跳。
+   - 统一使用暗色细滚动条（宽 `7px`，轨道透明，滑块 `rgba(228, 195, 120, 0.22)`，悬停 `rgba(228, 195, 120, 0.44)`）。
+
+### 8.4 核心控件层级与动效准则
+- **按钮三层级**：
+  - **主按钮（Primary）**：香槟金渐变底（`linear-gradient(180deg, #f3d68f, #d7ae5a)`）+ 深色字 `#14120c`（高对比度，用于「启动 / 确认 / 立即更新 / 开始扫描」）。
+  - **次按钮（Secondary）**：`rgba(15, 20, 33, 0.82)` 半透明底 + `1px solid var(--sr-line)`，悬停提亮描边至 `var(--sr-line-strong)`。
+  - **危险按钮（Danger）**：`var(--sr-danger-soft)` 底 + `rgba(239, 111, 124, 0.4)` 描边 + `#ffd5d9` 文字（用于「卸载 / 清空 / 强制停止」）。
+- **GPU 合成动效与无障碍**：
+  - 交互动画优先仅操作 `transform` 与 `opacity`，严禁在高频筛选列表或大网格上做触发回流的宽高过渡动画。
+  - 所有模块必须尊重 `@media (prefers-reduced-motion: reduce)`，关闭非必要装饰动画。
+
+### 8.5 全家桶应用图标规范
+- 所有桌面模块在 `web/assets/app.svg`（及 Windows 打包用 `web/assets/app.ico`）提供同构风格图标：
+  - **底板**：圆角矩形（半径约 `22%`），深空黑曜石渐变底（`#171e32` → `#090d18`）+ 细香槟金描边（`#e4c378`）。
+  - **前景符号**：采用香槟星轨金（`#e4c378` / `#f6e0a2`）配少量科技蓝高光（`#6ea8fe`）绘制各模块专属几何徽记，保证在 Toolbox 启动台与 Windows 任务栏中呈现统一家族辨识度。
+
+---
+
+## 9. GitHub 仓库主页（README / About / Release）统一规范
+
+为使 `MingShengZouZu/*` 下所有生态仓库在 GitHub 上呈现统一的家族品牌感，并避免过期截图、旧命名或开发者隐私泄露，各仓库主页须遵循以下规范：
+
+### 9.1 语言、命名与隐私底线
+1. **统一简体中文**：所有仓库的 About 简介、`README.md` 与 GitHub Release 正文统一使用**简体中文**。
+2. **命名对齐第 0 节**：统一使用 `StarRailHub`、`<dataRoot>`、`StarRailCore`、`StarRail-Toolbox`、`StarRail-MagicData`、`StarRail-Calc`、`StarRailOCR`，不得在新建或修订文案中使用已淘汰旧名（如 `StarRail-DataHub`、用 `StarRailData` 指代底库等）。
+3. **零隐私泄露**：严禁在 README、截图、示例配置或 Release 中暴露本机用户名、开发者个人目录（如 `C:\Users\<name>\...`、`E:\文档\...`）或私网代理配置；示例路径统一写作 `<dataRoot>`、`D:\StarRailHubData` 或 `%LOCALAPPDATA%\StarRailHub`。
+
+### 9.2 仓库 About 与 Topics 规范
+- **About 简介标准句式**：
+  `【StarRailHub 生态】<一句话核心定位> —— <核心能力/亮点>（<架构特征>）`
+  - 例：`【StarRailHub 生态】崩坏：星穹铁道纯视觉图鉴与数据观察前端 —— 依赖 StarRailCore 底库，零数据内置、秒开无边框桌面端`
+- **Topics 必选公共标签**：`starrail`、`honkai-star-rail`、`starrailhub`（再补充 2~4 个模块专属标签，如 `encyclopedia`、`calculator`、`ocr`、`toolbox`、`dataset`）。
+
+### 9.3 `README.md` 标准 7 段结构
+各仓库 `README.md` 保持一致的信息层级与阅读顺序：
+
+1. **标题与徽章区**：中英文模块名 + Badges（Latest Release、Windows、License、CI）+ 一句话产品定位。
+2. **视觉预览 / 数据概览**：
+   - **桌面应用仓**：放 1~3 张当前大版本的最新无边框暗色界面截图（存于 `docs/screenshots/`，大版本改版必须同步更新，严禁保留过期古早截图）。
+   - **纯数据仓（`StarRailCore`）**：改为展示当前数据统计表（角色/光锥/材料/遗器数量）与三层分包体积说明表。
+3. **StarRailHub 生态全家桶导航**：
+   - 统一附精简生态分工说明与**生态仓库互联表**（列出 `StarRailCore`、`StarRail-Toolbox`、`StarRail-MagicData`、`StarRail-Calc`、`StarRailOCR` 的仓库链接、职责与默认端口，并将当前仓库加粗标注）。
+4. **核心功能与边界**：3~5 条精炼功能点，明确说明“做什么”与“不做什么”（如零内置游戏数据、只读消费底库、独立可运行等）。
+5. **快速开始（面向普通用户）**：
+   - **桌面应用仓**：优先推荐通过 `StarRail-Toolbox` 一键安装与同步 `StarRailCore` 底库；同时给出独立下载 `*-release.zip` 解压双击 EXE 运行的步骤与 `<dataRoot>` 首次引导说明。
+   - **纯数据仓（`StarRailCore`）**：明确说明普通用户无需手动下载，由 `StarRail-Toolbox` 按模块 `requires` 自动拉取并校验落盘至 `<dataRoot>/data/`；同时给出开发者一键本地同步命令（`python scripts/pack.py --install-local`）。
+6. **开发、测试与打包**：精简目录树 + 本地启动、自动化测试与打包命令（折叠或简洁表格呈现，避免喧宾夺主）。
+7. **免责与开源协议**：声明游戏美术与文本版权归属米哈游（HoYoverse），本项目仅作非商业工具与数据展示，附上游致谢与 License 链接。
+
+### 9.4 GitHub Release 发布页标准格式
+- **标题格式**：`v<x.y.z> — <一句简体中文核心摘要>`
+- **正文骨架**：
+  1. `## 核心更新`（面向用户的可见变化）
+  2. `## 修复与优化`（问题修复、性能与契约对齐）
+  3. `## 发行资产说明`（表格明确区分 `*-release.zip` 首次完整包、`*-app-patch.zip` 增量补丁包与 `.sha256` 校验文件；纯数据仓列出 7 个标准资产）
+  4. `## 升级与生态说明`（标注最低兼容 `StarRailCore` schema 或 `CONTRACT.md` 版本）
+
+---
+
 ## 修订记录
 
+- **v2.2.1（2026-12-02）**：
+  - 顶部新增**单点维护约定**：明确 `MingShengZouZu/StarRailCore/docs/CONTRACT.md` 为全生态唯一上游修订源，防止多仓并行修改导致版本漂移。
+  - 第 8.1 节新增独立 CSS Token 参考模板 `docs/sr-tokens.css`（仅存源码仓 `docs/`，不打入 `core-meta.zip`），供各前端仓直接同步对齐。
+  - 第 9.3 节第 5 段「快速开始」补齐纯数据仓（`StarRailCore`）对应的用户引导与本地同步说明。
+- **v2.2（2026-12-02）**：
+  - 新增**第 8 节「统一视觉与设计语言规范（StarRailHub Design System v1）」**，确立全生态统一的「星穹黑金智库」基调、`--sr-*` 标准 CSS Token、字体与等宽数字、无边框外壳与内嵌态顶栏高度、滚动条防抖、三层级按钮、GPU 合成动效与全家桶图标规范。
+  - 新增**第 9 节「GitHub 仓库主页（README / About / Release）统一规范」**，统一全生态仓库的中文 About 句式、Topics、README 7 段结构、生态互联导航表、截图时效与隐私底线及 Release 发布页格式。
 - **v2.1（2026-12-02）**：
   - 合并 `StarRailCore/docs/CONTRACT.md`（v2.0）与 `StarRail-Toolbox/docs/ECOSYSTEM-SPEC.md`（v1.1），成为全生态统一权威基准。
   - 引入第 0 节**命名总表**，精确对齐 `StarRailCore` 7 个 Release 资产（含 `trace-data.js`、`assets/icon/`、`assets/image/`、`assets/bg/starfield.png`、独立 `manifest.json` 不打入 `core-meta.zip`）与 Toolbox 6 步增量调度流程。
