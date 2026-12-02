@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.5.1）。
+"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.5.2）。
 
 用法：
     python scripts/check_repo_contract.py <目标仓库路径> [--is-core] [--strict]
