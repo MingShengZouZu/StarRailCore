@@ -2,7 +2,9 @@
 
 > 复制本文件为任意 StarRailHub 子仓库根目录的 `AGENTS.md`（或放入 `~/.gemini/config/AGENTS.md` 作为全局规则），即可让所有新对话自动遵循生态规范。
 
-- **唯一权威规范**：`MingShengZouZu/StarRailCore/docs/CONTRACT.md`（本地兄弟路径通常为 `../StarRailCore/docs/CONTRACT.md`）。凡涉及跨模块目录/文件格式、端口、`module.json`/`registry.json`、内嵌协议、视觉 Token、README 主页或发版流程，**必须先按需查阅该文档**；严禁在下游仓库单边分叉修改契约。
+- **唯一权威规范与行动前版本核对**：`MingShengZouZu/StarRailCore/docs/CONTRACT.md`（本地兄弟路径通常为 `../StarRailCore/docs/CONTRACT.md`）。
+  - **行动前版本号核对（防老对话断层）**：每次准备改 UI、跨模块接口、目录结构或进入发版收口前，**必须先快速读取 `../StarRailCore/docs/CONTRACT.md` 第 1 行版本号与末尾 `## 修订记录`**（约 20 行）；若版本号高于本对话已知版本，须先查阅对应新增章节再动手。
+  - 严禁在下游仓库保留 `CONTRACT.md` 副本或单边分叉修改契约。
 - **命名与端口红线**：全生态统一无连字符 PascalCase，端口固定为：
   - `StarRailCore`（纯数据底库，无端口）
   - `StarRailToolbox`（`:8730`）
