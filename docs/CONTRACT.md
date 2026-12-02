@@ -1,4 +1,4 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.4）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.5）
 
 > 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、安全基线、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
 >
@@ -310,6 +310,46 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 - **端口占用与双开防闪退**：启动绑定默认端口若遇占用（`WinError 10048` / `EADDRINUSE`），先探活 `GET /api/status`：若返回的 `id` 与自身一致则复用已有实例（或按 §4.3 前置窗口），若被第三方程序占用则自动顺延空闲端口并同步写回 `services.json`，**严禁直接崩溃闪退**。
 - **双向生命周期回收（防孤儿进程）**：子模块正常退出或收到 `SIGTERM` 时须从 `services.json` 注销自身记录；`StarRailToolbox` 关闭标签页或退出主窗口时须回收全部 `--no-gui` 托管子进程（配合 `atexit` / 窗口关闭事件兜底，避免后台残留僵尸进程）。
 - **运行日志统一落盘**：所有模块运行时日志统一写入 `<dataRoot>/logs/<module-id>.log`（建议开启单文件大小轮转，上限 ≤ 2 MB），**严禁在程序 EXE 所在根目录生成 `.log` 文件**污染运行目录。
+
+### 5.4 独立运行闭环（缺库引导、按需自拉底库、轻量自更新与可视化下载进度）
+为确保未安装 `StarRailToolbox` 的用户也能 100% 独立、优雅地完成首次初始化与后续更新，所有桌面应用模块须遵循以下统一闭环协议：
+
+1. **按需自拉 `StarRailCore` 底库（零重依赖）**：
+   - 凡 `module.json.requires` 非空的独立模块（`StarRailMagicData`、`StarRailCalc`、`StarRailRunner`；`StarRailOCR` 可选触发），须内置纯 Python 标准库（`urllib` + `zipfile` + `hashlib`）的底库同步器，支持 §4.5 公共镜像回退链与直连兜底。
+   - 严格按自身 `requires` 最小拉取缺失或 `sha256` 变更的分包（例如 `Calc` 仅拉取 `core-meta` + `icons-common`，绝不拉取 70 MB 的 `art-hd`）；已存在同版本分包直接跳过。
+   - 解压落盘严格遵守 §3.3 **增量合并写入 `<dataRoot>/data/manifest.json`**（仅写入本次校验通过的分包，绝不覆盖其他模块已安装的分包记录）。
+2. **轻量本体自更新与内嵌态防冲突**：
+   - **非阻塞后台检测**：启动后异步查询本仓 GitHub Releases 最新 Tag（严禁阻塞首屏渲染），有新版时仅在顶栏或设置页显示星轨金点提示，不弹窗强行打断。
+   - **增量补丁优先 + 自动回滚**：优先下载 `<DirName>-<ver>-app-patch.zip`（< 1 MB）并校验 `.sha256`，先备份旧业务文件再原子覆盖，失败自动回滚；若新版本无增量包（涉及 `_internal` 或运行时大改），清晰提示并提供一键跳转最新完整包下载页。
+   - **Toolbox 内嵌态防冲突**：当处于 `html.sr-embedded` 内嵌态时，模块内的“应用本体更新/原地重启”按钮自动切换为提示“由 `StarRailToolbox` 统一更新”，严禁子进程原地重启导致多标签 iframe 断连。
+3. **统一「首次启动 / 缺底库引导界面」（3 步星轨居中卡片）**：
+   - 触发条件：`bootstrap.json` 未配置、`<dataRoot>` 不可访问、或本模块 `requires` 任一分包缺失/目录为空。
+   - 采用统一星穹黑金居中卡片（同时适配独立窗与内嵌态），完成 3 步闭环：
+     1. **定位/选择 `<dataRoot>`**：自动探测已有共享目录；未找到时给出默认建议路径（如 `D:\StarRailHubData`）与「选择目录」按钮（经本地 HTTP 后端调用系统目录框，严禁依赖 `window.pywebview`）。
+     2. **展示分包清单 + 一键初始化**：明确列出所需 `StarRailCore` 分包名与预计总大小，提供香槟金主按钮「一键下载并初始化」，底部弱提示可按需配合 `StarRailToolbox` 统一管理。
+     3. **校验就绪自动进入**：SHA256 校验与解压完毕后原子写入 `bootstrap.json` 与增量 `manifest.json`，无需重启自动刷新进入主界面。
+4. **统一可视化下载进度与状态反馈规范（严禁命令行黑窗或无反馈假死）**：
+   - 所有底库下载、模块安装与本体更新必须在 Web UI 内以统一进度组件呈现，**严禁弹出黑框命令行或无进度假死**。
+   - **标准阶段状态机**：`connecting`（测速/连接镜像）→ `downloading`（下载中）→ `verifying`（SHA256 校验）→ `extracting`（解压落盘）→ `done`（完成）/ `error`（失败）。
+   - **必显 UI 要素（所有数值强制 `font-variant-numeric: tabular-nums` 防抖动）**：
+     - 科技蓝→香槟金渐变进度条（未知总大小时展示流畅微光 indeterminate 动画）；
+     - 实时百分比、已下载/总大小（如 `3.9 MB / 6.1 MB`）、实时速率（如 `4.2 MB/s`）、当前命中镜像源名称；
+     - 多包下载时显示包序号（如 `正在下载 icons-common.zip (2/2)`）；
+     - 进行中支持「取消」，失败时展示明确中文报错原因与「切换镜像重试」按钮。
+   - **统一进度 JSON 契约**（供 SSE 或 200~300 ms 轻量轮询）：
+     ```json
+     {
+       "stage": "downloading",
+       "stageLabel": "正在下载 icons-common.zip (2/2)",
+       "percent": 64.2,
+       "downloadedBytes": 4089446,
+       "totalBytes": 6343884,
+       "speedBps": 4404019,
+       "mirror": "ghproxy.net",
+       "done": false,
+       "error": null
+     }
+     ```
 
 ---
 
@@ -629,6 +669,9 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ## 修订记录
 
+- **v2.5（2026-12-02）**：
+  - 新增 **§5.4 独立运行闭环规范**：正式定稿未装 Toolbox 时的三大独立体验协议——① 按 `requires` 零重依赖自拉 `StarRailCore` 底库（强制增量合并 `manifest.json`）；② 后台非阻塞轻量本体自更新（优先 `*-app-patch.zip` 校验覆盖与回滚，内嵌态避让防断连）；③ 统一 3 步星轨居中「首次/缺库引导界面」。
+  - 新增 **统一可视化下载进度与状态反馈规范**（§5.4 第 4 条）：严禁命令行黑窗或无反馈假死，统一阶段状态机、进度条/`tabular-nums` 速度与镜像显示、取消/重试交互及标准进度 JSON 契约。
 - **v2.4（2026-12-02）**：
   - **源码与工程基线**：确立版本号单点真源（桌面仓以 `module.json.version` 为准并与 `pyproject.toml`/`VERSION` 一致；`StarRailCore` 以 `VERSION` 为准）、Python 3.10+ 最低版本基线、强制 `encoding="utf-8"` 与 `os.replace` 原子写盘、`.gitignore` 公共基线与 CI workflow 真实性约束（§4.5 / §6.1 / §7.3）。
   - **运行态、探活与生命周期补齐**：规范 `GET /api/status` 标准探活字段（§4.4）；新增 §5.3 统一 CLI 启动参数（`--no-gui` / `--port` / `--smoke-test`）、端口占用双开防闪退、双向子进程回收与日志统一落盘 `<dataRoot>/logs/<id>.log`；明确桌面仓 `module.json` 12 个基础必填键（§6.1）。
