@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.3.1）。
+"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.3.2）。
 
 用法：
     python scripts/check_repo_contract.py <目标仓库路径> [--is-core] [--strict]
@@ -121,7 +121,12 @@ def check_readme(repo: Path, is_core: bool, rep: Reporter) -> None:
     else:
         rep.ok("README.md 隐私路径/代理检查通过")
 
-    # 5. shields.io Badges 风格统一检查
+    # 5. 居中 Hero 风格与 shields.io Badges 统一检查
+    if '<div align="center">' in text and re.search(r"^#\s+✦\s+StarRail", text, re.M):
+        rep.ok("README.md 顶部符合居中 Hero + 星徽标题（# ✦ ...）统一风格")
+    else:
+        rep.warn("README.md 顶部缺少居中 Hero（<div align=\"center\">）或星徽标题（# ✦ 模块名）（§9.3）")
+
     badge_urls = re.findall(r"https://img\.shields\.io/[^\s)\"']+", text)
     if not badge_urls:
         rep.warn("README.md 未检测到 shields.io Badges（§9.3 第 1 段建议配置）")

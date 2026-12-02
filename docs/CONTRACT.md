@@ -1,4 +1,4 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.3.1）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.3.2）
 
 > 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、安全基线、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
 >
@@ -532,47 +532,52 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 - **右侧栏显示开关**：统一仅保留 `Releases`（关闭未使用的 `Packages`、`Deployments`、`Environments`），保持仓库主页整洁聚焦。
 - **Social Preview（分享封面图，可选）**：默认留空；若制作封面图，须遵循第 8 节深空黑曜石底（`#080b14`）+ 香槟星轨金（`#e4c378`）风格。
 
-### 9.3 `README.md` 标准 7 段结构（全生态统一风格）
-各仓库 `README.md` 保持一致的排版、视觉层级与阅读顺序（默认**左对齐** Markdown 排版，不使用大段内联 HTML 居中花哨头图）：
+### 9.3 `README.md` 标准视觉骨架（以 `StarRailMagicData` 居中 Hero 风格为全生态统一蓝本）
+各仓库 `README.md` 统一采用**顶部居中 Hero 区 + 6 个带序号正文板块（`## 1.` ~ `## 6.`）**，确保 6 个仓库点开即呈现一致的全家桶视觉识别度：
 
-1. **标题、图标与徽章区**：
-   - 标题：`# <模块标准名>`（桌面应用仓可选在标题前或标题下行内嵌 `32px ~ 48px` 本模块 `app.svg` 图标，不放宽幅横幅图）。
-   - **Badges 统一参数与配色**（`shields.io`，强制 `style=flat-square`，配色对齐第 8 节 Design System）：
-     - `Latest Release`：香槟金 `#e4c378`
-     - `Platform`（如 `Windows`）或 `Schema`（`StarRailCore` 用 `starrail-core-v1`）：科技蓝 `#6ea8fe`
+- **顶部居中 Hero 区（`<div align="center"> ... </div>`）**：
+  1. **应用图标**：桌面应用仓居中展示 `84×84` 的 `app.svg`（`<img src="<icon路径>" alt="<模块名>" width="84" height="84" />`）；纯数据仓 `StarRailCore` 可省略图标。
+  2. **星徽标题**：`# ✦ <模块标准名>`
+  3. **定位与亮点行**：`**【StarRailHub 生态】<一句话核心定位>**` + 下一行 3~4 个核心亮点（以 ` · ` 分隔）。
+  4. **Badges 统一参数与配色**（`shields.io`，强制 `style=flat-square`，配色对齐第 8 节 Design System）：
+     - `Release`：香槟金 `e4c378`
+     - `Platform`（桌面仓 `Windows 10/11`）或 `Schema`（`StarRailCore` 用 `starrail-core-v1`）：科技蓝 `6ea8fe`
      - `CI`：GitHub Actions Workflow Status（`label=CI`）
-     - `License`（`MIT`）：翠绿 `#34d399`
-   - 紧接一行**加粗一句话产品定位**，并以 `---` 分隔。
+     - `License`（`MIT`）：星辰灰 `8f9bb2`
+  5. **页内锚点导航行**：一行快速跳转（例如 `[界面预览](#1-界面预览) · [生态全家桶](#2-starrailhub-生态全家桶导航) · [核心功能与边界](#3-核心功能与解耦边界) · [快速开始](#4-快速开始普通用户) · [开发与打包](#5-目录结构与开发测试打包)`），最后以 `---` 分隔。
 
-2. **视觉预览 / 数据概览（大改必同步约束）**：
-   - **桌面应用仓**：放 **1~3 张**当前版本的无边框暗色界面截图，统一存放在 `docs/screenshots/`（推荐 `.webp` 或压缩后的 `.png`，单图建议 ≤ 500 KB，文件名语义化如 `main.webp`、`detail.webp`，严禁暴露游戏 UID 与本机真实路径）。
+- **正文 6 大标准板块（`## 1.` ~ `## 6.`）**：
+
+1. **`## 1. 界面预览` / `## 1. 数据概览与三层分包基准`（大改必同步约束）**：
+   - **桌面应用仓**：放 **1~3 张**当前版本的无边框暗色界面截图，统一存放在 `docs/screenshots/`（推荐 `.webp` 或压缩后的 `.png`，单图建议 ≤ 500 KB，严禁暴露游戏 UID 与本机真实路径）。排版上 **2 张核心主图采用 Markdown 2 列表格并排展示**，第 3 张（如有）用 `<details><summary>展开查看：...</summary>...</details>` 折叠以保持首屏紧凑。
    - **发版同步硬约束**：**凡是界面发生大改（布局重构、视觉主题调整、核心交互/页面增删），必须在发布该版本前同步重新截取最新界面图、替换过期截图，并同步修订 README 中的功能描述与快速开始说明**；严禁发布新大版本却在仓库主页遗留旧版截图或过时文案。
-   - **纯数据仓（`StarRailCore`）**：改为展示当前版本数据统计表（角色/光锥/材料/遗器/校验项数量）与三层分包体积说明表，并在数据大版本更新时同步刷新数值。
+   - **纯数据仓（`StarRailCore`）**：改为展示当前版本数据规模统计表（角色/光锥/材料/遗器/校验项数量）与三层按需分包体积表，并在数据大版本更新时同步刷新数值。
 
-3. **StarRailHub 生态全家桶导航（标准模板）**：
-   - 首句简述生态单向解耦架构，并**必须附带指向唯一规范源 `[docs/CONTRACT.md](https://github.com/MingShengZouZu/StarRailCore/blob/main/docs/CONTRACT.md)` 的链接**。
-   - 统一采用以下 **4 列标准生态互联表**（将**当前仓库整行加粗**并在职责末尾标注`（本仓库）`；尚未公开建仓的模块用纯文本标注`（即将公开）`防止 404；旧仓在 GitHub 尚未重命名期间，展示文本统一写无连字符新名、超链接暂指当前真实 URL，改名后同步更新）：
+2. **`## 2. StarRailHub 生态全家桶导航`（标准 Mermaid + 4 列表模板）**：
+   - 统一附一张轻量 `mermaid` 生态关系图（`flowchart TB`），直观呈现 `StarRailCore` 单向数据供给与 `StarRailToolbox` 可选托管关系。
+   - 统一采用以下 **4 列标准生态互联表**（将**当前仓库整行加粗**并标注`（当前仓库）`；尚未公开建仓的模块在仓库列写 `*即将公开*` 防止 404；旧仓在 GitHub 尚未重命名期间，展示文本统一写无连字符新名、超链接暂指当前真实 URL，改名后同步更新）：
      ```markdown
-     | 模块 | 职责定位 | 类型 | 默认本地端口 |
-     |---|---|---|---|
-     | [StarRailCore](https://github.com/MingShengZouZu/StarRailCore) | 0 号纯数据与三层素材底库 / 生态契约总源 | `data-pack` | 无（`0`） |
-     | [StarRailToolbox](https://github.com/MingShengZouZu/StarRailToolbox) | 可选模块管家、多源测速下载器与多标签内嵌工作台 | `standalone-app` | `127.0.0.1:8730` |
-     | [StarRailMagicData](https://github.com/MingShengZouZu/StarRailMagicData) | 纯视觉图鉴与数据观察前端（零内置数据/零计算） | `standalone-app` | `127.0.0.1:8731` |
-     | [StarRailCalc](https://github.com/MingShengZouZu/StarRailCalc) | 独立养成计算与刷取规划工作台 | `standalone-app` | `127.0.0.1:8732` |
-     | [StarRailOCR](https://github.com/MingShengZouZu/StarRailOCR) | 零点击背包材料与开拓力/燃料 OCR 识别工具 | `standalone-app` | `127.0.0.1:8733` |
-     | StarRailRunner（即将公开） | 自动化执行器前端（驱动外部小助手刷本） | `standalone-app` | `127.0.0.1:8734` |
+     | 生态模块 | 仓库 | 职责定位 | 默认端口 |
+     | :--- | :--- | :--- | :--- |
+     | `StarRailCore` | [MingShengZouZu/StarRailCore](https://github.com/MingShengZouZu/StarRailCore) | 0 号纯数据底库与三层按需分包、全生态契约总源 | 无 |
+     | `StarRailToolbox` | [MingShengZouZu/StarRailToolbox](https://github.com/MingShengZouZu/StarRailToolbox) | 可选模块管家、多源下载器与多标签内嵌工作台 | `127.0.0.1:8730` |
+     | `StarRailMagicData` | [MingShengZouZu/StarRailMagicData](https://github.com/MingShengZouZu/StarRailMagicData) | 纯视觉图鉴观察前端（角色 / 光锥 / 遗器 / 行迹图） | `127.0.0.1:8731` |
+     | `StarRailCalc` | [MingShengZouZu/StarRailCalc](https://github.com/MingShengZouZu/StarRailCalc) | 独立养成材料计算与刷取规划工作台 | `127.0.0.1:8732` |
+     | `StarRailOCR` | [MingShengZouZu/StarRailOCR](https://github.com/MingShengZouZu/StarRailOCR) | 零点击背包材料与开拓力 OCR 识别工具 | `127.0.0.1:8733` |
+     | `StarRailRunner` | *即将公开* | 自动化执行器前端（驱动外部小助手刷本） | `127.0.0.1:8734` |
      ```
+   - 表格下方以引用块（`>`）**必须附带指向唯一规范源 `[StarRailCore/docs/CONTRACT.md](https://github.com/MingShengZouZu/StarRailCore/blob/main/docs/CONTRACT.md)` 的外链**。
 
-4. **核心功能与边界**：3~5 条精炼要点，明确说明“做什么”与“不做什么”。
+3. **`## 3. 核心功能与解耦边界`**：3~5 条精炼要点，明确说明“做什么”与“不做什么”。
 
-5. **快速开始（面向普通用户）**：
+4. **`## 4. 快速开始（普通用户）`**：
    - **`StarRailToolbox` 自身**：直接引导用户从 GitHub Releases 下载完整包 `StarRailToolbox-*-release.zip`，解压后双击 `StarRailToolbox.exe` 启动，并在首次引导中选择共享目录 `<dataRoot>` 后一键安装其他模块。
-   - **其他桌面应用仓**：优先推荐通过 `StarRailToolbox` 一键安装并自动同步 `StarRailCore` 底库；同时给出独立使用步骤（下载对应 `assetPattern` 完整包 `<DirName>-*-release.zip`，区分于增量补丁 `*-patch.zip`，解压双击 `<DirName>.exe` 运行与 `<dataRoot>` 首次引导）。
+   - **其他桌面应用仓**：分 `### 方式 A：通过 StarRailToolbox 一键安装（推荐）` 与 `### 方式 B：独立绿色版运行`（下载对应 `assetPattern` 完整包 `<DirName>-*-release.zip`，区分于增量补丁 `*-patch.zip`，解压双击 `<DirName>.exe` 运行与 `<dataRoot>` 首次引导）。
    - **纯数据仓（`StarRailCore`）**：明确说明普通用户无需手动下载，由 `StarRailToolbox` 按模块 `requires` 自动拉取并校验落盘至 `<dataRoot>/data/`；同时给出开发者本地同步命令（`python scripts/pack.py --install-local`）。
 
-6. **开发、测试与打包**：精简目录树 + 本地启动、自动化测试与打包命令。
+5. **`## 5. 目录结构与开发、测试、打包`**：精简目录树 + 本地启动、自动化测试与打包命令。
 
-7. **免责声明与开源协议**：声明游戏美术与文本版权归属米哈游（HoYoverse），本项目仅作非商业工具与数据展示，附上游致谢与 `LICENSE` 链接。
+6. **`## 6. 免责声明与开源协议`**：声明游戏美术与文本版权归属米哈游（HoYoverse），本项目仅作非商业工具与数据展示，附上游致谢与 `LICENSE` 链接。
 
 ### 9.4 GitHub Release 发布页标准格式与发版前同步门禁
 - **发版前主页同步门禁**：每次打 Tag 发版前须自检：① 若 UI/功能大改，`docs/screenshots/` 与 `README.md` 已同步更新；② About 简介与生态互联表无死链、无旧名；③ Release 资产命名符合第 7 节约定且附带 `.sha256`。
@@ -587,6 +592,8 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ## 修订记录
 
+- **v2.3.2（2026-12-02）**：
+  - 将 §9.3 `README.md` 展示规范统一为 `StarRailMagicData` 视觉蓝本：居中 Hero 区（`84px` `app.svg` + `# ✦ 模块名` + `flat-square` 徽章含 `#8f9bb2` License + 页内锚点导航）+ `## 1.` ~ `## 6.` 章节骨架 + 2 图并排/`<details>` 折叠截图排版 + Mermaid 生态架构图与 4 列生态互联表。
 - **v2.3.1（2026-12-02）**：
   - 细化第 9 节 GitHub 仓库主页规范：定死 Badges 风格与星轨配色、左对齐排版、可直接复制的 4 列生态互联表模板（含 `CONTRACT.md` 必选外链与改名过渡期规则）、截图格式/体积/脱敏口径、右侧栏门面开关与 `StarRailToolbox` 快速开始说明。
   - 新增**界面大改发版同步硬约束**（§9.3 / §9.4）：UI/布局/核心交互大改时，发版前必须同步替换 `docs/screenshots/` 截图并更新 `README.md` 描述。
