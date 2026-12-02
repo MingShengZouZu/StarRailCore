@@ -65,7 +65,7 @@ flowchart TB
 | `StarRailOCR` | [MingShengZouZu/StarRailOCR](https://github.com/MingShengZouZu/StarRailOCR) | 零点击背包材料与开拓力 OCR 识别工具 | `127.0.0.1:8733` |
 | `StarRailRunner` | [MingShengZouZu/StarRailRunner](https://github.com/MingShengZouZu/StarRailRunner) | 自动化执行器前端（驱动外部小助手刷本） | `127.0.0.1:8734` |
 
-> 全生态统一接口契约与视觉规范见本仓库权威文档：[docs/CONTRACT.md](docs/CONTRACT.md)（v2.5），CSS Token 参考模板见 [docs/sr-tokens.css](docs/sr-tokens.css)。
+> 全生态统一接口契约与视觉规范见本仓库权威文档：[docs/CONTRACT.md](docs/CONTRACT.md)（v2.5.1），CSS Token 参考模板见 [docs/sr-tokens.css](docs/sr-tokens.css)。
 
 ---
 
@@ -94,7 +94,7 @@ StarRailCore/
 ├── VERSION                         # 底库版本号
 ├── AGENTS.md                       # 本仓开发铁律（AI 对话自动加载）
 ├── docs/
-│   ├── CONTRACT.md                 # StarRailHub 全生态唯一权威规范（v2.5）
+│   ├── CONTRACT.md                 # StarRailHub 全生态唯一权威规范（v2.5.1）
 │   ├── AGENTS.template.md          # 全生态 6 仓通用规则模板
 │   └── sr-tokens.css               # StarRailHub Design System v1 CSS Token 参考模板
 ├── data/

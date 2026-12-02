@@ -25,7 +25,7 @@
   - 桌面入口统一支持 `--no-gui`、`--port <PORT>`、`--smoke-test` 与 `GET /api/status` 探活；遇端口占用须复用已有实例或顺延端口防闪退，退出时注销 `services.json`（Toolbox 负责回收托管子进程）；运行日志统一写入 `<dataRoot>/logs/<id>.log`，严禁在 EXE 根目录落地 `.log`。
 - **独立运行闭环与可视化下载进度（§5.4）**：
   - 强依赖 `StarRailCore` 的模块须支持 3 步星轨居中缺库引导与按 `requires` 零重依赖自拉底库（增量合并 `manifest.json`）；本体更新优先拉取 `*-app-patch.zip` 校验并支持失败回滚（`html.sr-embedded` 内嵌态避让由 Toolbox 统一更新）。
-  - 所有下载/更新操作必须在 Web UI 内提供可视化进度条（阶段、百分比、已下载/总大小、速率、镜像源、取消/重试，`tabular-nums` 防抖动），**严禁弹出命令行黑窗或无反馈假死**。
+  - 所有下载/更新操作必须在 Web UI 内提供可视化进度条（阶段、百分比、已下载/总大小、速率、镜像源、取消/重试，`tabular-nums` 防抖动），**严禁弹出命令行黑窗或无反馈假死**；体力/燃料等状态采用单行轻量胶囊按模块职责分级展示，更新面板保持极简双卡片/抽屉且不得在 WebView2 中用 `<a target="_blank">` 触发更新（§8.6）。
 - **根目录清洁与零隐私泄露**：
   - 仓库根目录只保留标准元信息与配置文件（`.gitignore`、`AGENTS.md`、`LICENSE`、`README.md`、`VERSION`、`module.json`、`pyproject.toml`、`requirements.txt`）；业务源码/前端/`.bat` 须归入子目录；`.gitignore` 必须覆盖 `*.exe`、`*.exe.config`、`_internal/`、`build/`、`dist/`、`__pycache__/`、`.pytest_cache/`、`*.log`。
   - 打包输出目录统一为 `dist/`；绿色发行包解压根目录只留主程序 `<DirName>.exe`、`<DirName>.exe.config`、`module.json` 与运行时必需目录。
