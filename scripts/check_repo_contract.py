@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.5.3）。
+"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.5.4）。
 
 用法：
     python scripts/check_repo_contract.py <目标仓库路径> [--is-core] [--strict]
@@ -52,7 +52,6 @@ ROOT_FILE_WHITELIST = {
     ".gitignore",
     ".gitattributes",
     ".editorconfig",
-    "AGENTS.md",
     "LICENSE",
     "README.md",
     "VERSION",
@@ -74,7 +73,7 @@ MODULE_REQUIRED_KEYS = [
     "optional",
     "supportsEmbed",
 ]
-DESKTOP_GITIGNORE_TOKENS = ["*.exe", "_internal", "build", "dist", "__pycache__"]
+DESKTOP_GITIGNORE_TOKENS = ["AGENTS.md", "*.exe", "_internal", "build", "dist", "__pycache__"]
 
 
 class Reporter:
@@ -297,11 +296,21 @@ def check_module_json(repo: Path, is_core: bool, rep: Reporter) -> None:
 
 
 def check_governance_files(repo: Path, is_core: bool, rep: Reporter) -> None:
-    """检查单点规范维护（CONTRACT.md 只留 Core）与 AGENTS.md 自动注入。"""
-    if (repo / "AGENTS.md").is_file():
-        rep.ok("根目录已配置 AGENTS.md（新对话自动加载生态铁律）")
-    else:
-        rep.warn("根目录缺少 AGENTS.md，建议复制 StarRailCore/docs/AGENTS.template.md 补齐")
+    """检查单点规范维护（CONTRACT.md 只留 Core）与 AGENTS.md 不误传远端。"""
+    if (repo / ".git").exists():
+        try:
+            proc = subprocess.run(
+                ["git", "-C", str(repo), "ls-files", "AGENTS.md"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                rep.fail("AGENTS.md 不应提交至远程仓库（请执行 git rm --cached AGENTS.md 并写入 .gitignore，§7.3）")
+            else:
+                rep.ok("AGENTS.md 未提交至远程仓库（符合 §7.3）")
+        except OSError:
+            pass
 
     if not is_core:
         copies = [

@@ -1,4 +1,4 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.5.3）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.5.4）
 
 > 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、安全基线、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
 >
@@ -482,9 +482,10 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 ### 7.3 仓库与发行包根目录清洁规范
 为保持所有生态仓库的源码树与用户解压后的运行目录清爽统一，严格约束根目录文件白名单：
 1. **Git 仓库根目录白名单**：
-   - 仅允许保留标准项目元信息与配置文件：`.gitignore`、`.gitattributes`、`AGENTS.md`、`LICENSE`、`README.md`、`VERSION`、`module.json`、`pyproject.toml`、`requirements.txt`（及可选 `.editorconfig`）。
+   - 仅允许保留标准项目元信息与配置文件：`.gitignore`、`.gitattributes`、`LICENSE`、`README.md`、`VERSION`、`module.json`、`pyproject.toml`、`requirements.txt`（及可选 `.editorconfig`）。
+   - **本地 AI 规则不传远端**：`AGENTS.md` 属于本机开发协作规则（推荐通过全局 `~/.gemini/config/AGENTS.md` 动态引入 `StarRailCore/docs/AGENTS.template.md`），**必须写入 `.gitignore`，严禁提交至 GitHub 远程仓库**。
    - **严禁**在仓库根目录散落业务源码（`*.py`）、前端页面/样式/脚本（`*.html`/`*.css`/`*.js`）、辅助批处理（`*.bat`/`*.ps1`）、日志或临时调试文件——一律归入 `scripts/`、`web/`（或 `<pkg>/`）、`docs/`、`tests/`、`config/` 等语义化子目录。
-   - **严禁将构建/运行产物提交进 Git**：所有桌面应用仓的 `.gitignore` 必须包含公共基线：`*.exe`、`*.exe.config`、`_internal/`、`build/`、`dist/`、`__pycache__/`、`.pytest_cache/`、`*.log`。
+   - **严禁将构建/运行产物提交进 Git**：所有桌面应用仓的 `.gitignore` 必须包含公共基线：`AGENTS.md`、`*.exe`、`*.exe.config`、`_internal/`、`build/`、`dist/`、`__pycache__/`、`.pytest_cache/`、`*.log`。
    - **CI 门禁对齐**：桌面应用仓推荐标配 `.github/workflows/ci.yml`（push/PR 自动执行单元测试与 `--smoke-test`）；若 `README.md` 挂载了 GitHub Actions CI 徽章，所指向的 workflow 文件必须真实存在。
 2. **绿色发行包（`*-release.zip`）解压根目录清洁**：
    - 用户解压后根目录只允许保留主程序 `<DirName>.exe`、`<DirName>.exe.config`、`module.json` 以及运行时必需子目录（`_internal/`、`web/`、`config/` 等）；**严禁混入 `tests/`、`docs/`、`*.bat`、`.git/`、`__pycache__/` 或临时日志**。
@@ -693,6 +694,8 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ## 修订记录
 
+- **v2.5.4（2026-12-02）**：
+  - 调整 §7.3 根目录清洁白名单：**`AGENTS.md` 归为本机开发规则并纳入 `.gitignore` 基线，不再提交至 GitHub 远程仓库**（改由本机全局规则动态引入 `StarRailCore/docs/AGENTS.template.md`），同步更新 `check_repo_contract.py` 拦截误提交。
 - **v2.5.3（2026-12-02）**：
   - 将**「UI 可见改动自动重截 `docs/screenshots/` 并刷新 `README.md`」**正式前置为 §9.4 收口闭环的第 1 步，明确须由助手自动完成抓图更新，严禁跳过或留给用户手动截取。
 - **v2.5.2（2026-12-02）**：
