@@ -1,8 +1,8 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.3.2）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.4）
 
 > 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、安全基线、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
 >
-> **单点维护约定（防多仓漂移）**：本规范以 **`MingShengZouZu/StarRailCore/docs/CONTRACT.md`** 为唯一上游修订源。所有跨模块契约变更均须先在 `StarRailCore` 落盘并递增版本号，其余应用仓库优先直接链接该线上地址；若需在本地保留镜像副本，须只读同步并在文档头部注明对应的基准版本，严禁在下游仓库单边分叉修改。
+> **单点维护铁律（规范只留在 `StarRailCore`，杜绝多仓漂移）**：本规范**仅存放并维护于 `MingShengZouZu/StarRailCore/docs/CONTRACT.md`**。所有跨模块契约变更均须先在此落盘并递增版本号；**其余下游应用仓库严禁保留本地 `docs/CONTRACT.md` 副本**，一律在 `README.md` 中直接链接线上地址，本地开发时通过根目录 `AGENTS.md` 自动指引查阅兄弟路径 `../StarRailCore/docs/CONTRACT.md`。
 
 ---
 
@@ -265,7 +265,16 @@
 | `/api/inventory` / `/api/inventory/clear` | `GET` / `POST` | 共享背包材料与体力读写（透传 `<dataRoot>/user/inventory.json`） |
 | `/api/app/*` | `GET` / `POST` | MagicData 应用本体版本检查、更新与回滚 |
 
-> **通用探活约定**：生态内所有桌面子模块均须提供 `GET /api/status` 并返回 JSON（至少包含 `ok` 或 `status` 与 `version` 字段）。
+> **通用探活约定**：生态内所有桌面子模块均须提供 `GET /api/status` 并返回 JSON（标准字段：`{"ok": true, "id": "<module-id>", "version": "<ver>", "pid": <pid>, "embedded": <bool>}`），供 Toolbox 探活、单实例识别与 `--smoke-test` 共用。
+
+### 4.5 Python 运行时、UTF-8 编码、原子写盘与公共镜像策略
+1. **Python 最低版本基线**：全生态统一最低支持 **Python 3.10+**（桌面发行包内置运行时同步对齐）。
+2. **强制 UTF-8 与原子写盘**：
+   - 所有读写 JSON / YAML / 文本文件的 `open()`、`read_text()`、`write_text()` **必须显式声明 `encoding="utf-8"`**，杜绝 Windows 默认 GBK 乱码坑。
+   - 所有跨模块共享存档（`user/*.json`）与关键配置（`bootstrap.json`、`services.json`、`manifest.json`）写盘强制采用**同目录临时文件 + `os.replace` 原子替换**，防并发或异常断电导致文件截断损坏。
+3. **公共 GitHub 下载镜像池 vs 私网代理**：
+   - 明确区分面向所有用户的**公共 GitHub 加速镜像回退链**（直连兜底 `""` 必选，支持用户在 `<dataRoot>/user/settings.json` 自定义覆盖）与**开发者个人私网代理**（严禁写入任何源码、文档或 Release）。
+   - 远端 HTTP 请求统一超时基线（连接 ≤ 8s、读取 ≤ 30s），统一 `User-Agent: StarRailHub/<module-id>/<ver>`。
 
 ---
 
@@ -293,6 +302,15 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
    - `app.{svg,png,ico}`
 3. 若均不存在，由 Toolbox 回退至内置分类 SVG 图标。
 
+### 5.3 统一 CLI 启动参数、端口冲突防闪退、生命周期与日志落盘
+- **标准 CLI 参数**：所有桌面应用入口统一支持以下 3 个基础参数：
+  - `--no-gui`：仅启动本地 HTTP 服务，不创建原生窗口（供 Toolbox 内嵌态或后台调用）。
+  - `--port <PORT>`：显式覆盖默认监听端口（默认使用第 6 节约定端口）。
+  - `--smoke-test`：无头启动自检（校验本地路由、静态资源与基础依赖），通过后自动以退出码 `0` 退出（供 CI 与发版前门禁调用）。
+- **端口占用与双开防闪退**：启动绑定默认端口若遇占用（`WinError 10048` / `EADDRINUSE`），先探活 `GET /api/status`：若返回的 `id` 与自身一致则复用已有实例（或按 §4.3 前置窗口），若被第三方程序占用则自动顺延空闲端口并同步写回 `services.json`，**严禁直接崩溃闪退**。
+- **双向生命周期回收（防孤儿进程）**：子模块正常退出或收到 `SIGTERM` 时须从 `services.json` 注销自身记录；`StarRailToolbox` 关闭标签页或退出主窗口时须回收全部 `--no-gui` 托管子进程（配合 `atexit` / 窗口关闭事件兜底，避免后台残留僵尸进程）。
+- **运行日志统一落盘**：所有模块运行时日志统一写入 `<dataRoot>/logs/<module-id>.log`（建议开启单文件大小轮转，上限 ≤ 2 MB），**严禁在程序 EXE 所在根目录生成 `.log` 文件**污染运行目录。
+
 ---
 
 ## 6. `StarRailToolbox` 注册表与 `module.json` 字段对照（v2）
@@ -313,9 +331,13 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 | `optional` | 两者 | 可选 | 可选增强依赖（底库分包如 `"core-meta"` 或能力标识如 `"inventory.scan"`） |
 | `provides` | 两者 | 可选 | 向生态提供的能力标识（如 OCR 的 `["inventory.scan", "stamina.scan"]`） |
 | `exe` / `defaultExe` | `module.json` / `registry.json` | 推荐 | 启动可执行文件名；**Toolbox 优先读取模块根目录 `module.json` 的 `exe` 字段**，各仓库 EXE 名尽量与 `dirName` 一致（如 `StarRailOCR.exe`） |
-| `icon` | `module.json` | 可选 | 应用图标相对路径（如 `"web/assets/app.svg"` 或 `"assets/app.svg"`） |
+| `icon` | `module.json` | 必填（应用） | 应用图标相对路径（如 `"web/assets/app.svg"` 或 `"assets/app.svg"`） |
+| `version` | `module.json` | 必填（应用） | 语义化版本号（如 `"1.5.0"`）；**桌面应用仓以 `module.json.version` 为唯一运行态版本号真源**（若同时存在 `pyproject.toml` 或 `VERSION`，发版时必须保持严格一致）；`StarRailCore` 纯数据仓以 `VERSION` 为唯一真源 |
+| `description` | `module.json` | 必填（应用） | 一句话简体中文模块简介 |
 | `assetPattern` / `patchPattern` / `checksumPattern` | `registry.json` | 必填（应用） | Release 完整包、增量补丁包与 `.sha256` 匹配通配符 |
 | `category` / `detectFiles` / `maxSizeMB` / `mirrors` | `registry.json` | 可选 | 分类标签、安装完整性探测文件、体积上限与独立镜像覆盖 |
+
+> **桌面应用仓 `module.json` 12 个基础必填键**：`id`、`name`、`version`、`type`、`description`、`repo`、`port`、`exe`、`icon`、`requires`、`optional`、`supportsEmbed`（`StarRailToolbox` 自身可省略 `supportsEmbed`）。
 
 ### 6.2 标准注册表示例（`schema: "starrail-toolbox-registry-v2"`）
 ```json
@@ -405,7 +427,10 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ### 7.1 桌面应用仓（双包齐发 + SHA256 + Windows 公共底座）
 所有桌面应用（`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner`、`StarRailToolbox`）发正式 Release 时：
-1. **双包齐发 + 校验文件**：同时上传完整绿色发行包（`<DirName>-<ver>-release.zip`，含 `--onedir` 完整运行时与 `<DirName>.exe`）与轻量增量补丁包（`<DirName>-<ver>-app-patch.zip`，< 1 MB，仅更新程序本体，绝不覆盖用户数据/存档/底库素材），并同步上传对应 `.sha256` 校验文件。
+1. **双包齐发 + 校验文件**：
+   - 打包输出目录全生态统一为 **`dist/`**（严禁另造 `release/` 等异名目录）。
+   - 同时上传完整绿色发行包（`<DirName>-<ver>-release.zip`，含 `--onedir` 完整运行时与 `<DirName>.exe`）与轻量增量补丁包（`<DirName>-<ver>-app-patch.zip`，< 1 MB，**仅允许包含业务代码、前端静态资源与 `module.json`**，严禁包含 `_internal/` 与任何用户数据/底库素材）。
+   - 同步上传同名 `.sha256` 校验文件，统一采用 GNU 标准格式（`<64位小写hex>  <文件名>`，中间两个空格）。
 2. **PyInstaller + pywebview 统一底座**：
    - `--onedir` 零解压秒开 + 同级 `<exe>.config` 开启 `<loadFromRemoteSources enabled="true"/>`（防 `Zone.Identifier` 触发 `.NET 0x80131515`）。
    - 初始化 `pywebview` 前将 `pythonnet/runtime` 镜像至纯 ASCII 路径 `%LOCALAPPDATA%\StarRailHub\pythonnet_rt`，兼容中文路径。
@@ -413,6 +438,16 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ### 7.2 `StarRailCore` 纯数据仓（三层分包 + 独立清单）
 - 仅通过 `scripts/pack.py`（内置 `validate.py` 55 项门禁）生成并发布 `core-meta.zip`、`icons-common.zip`、`art-hd.zip`（均附 `.sha256`）与独立 `manifest.json`，不产出 EXE 或补丁包。
+
+### 7.3 仓库与发行包根目录清洁规范
+为保持所有生态仓库的源码树与用户解压后的运行目录清爽统一，严格约束根目录文件白名单：
+1. **Git 仓库根目录白名单**：
+   - 仅允许保留标准项目元信息与配置文件：`.gitignore`、`.gitattributes`、`AGENTS.md`、`LICENSE`、`README.md`、`VERSION`、`module.json`、`pyproject.toml`、`requirements.txt`（及可选 `.editorconfig`）。
+   - **严禁**在仓库根目录散落业务源码（`*.py`）、前端页面/样式/脚本（`*.html`/`*.css`/`*.js`）、辅助批处理（`*.bat`/`*.ps1`）、日志或临时调试文件——一律归入 `scripts/`、`web/`（或 `<pkg>/`）、`docs/`、`tests/`、`config/` 等语义化子目录。
+   - **严禁将构建/运行产物提交进 Git**：所有桌面应用仓的 `.gitignore` 必须包含公共基线：`*.exe`、`*.exe.config`、`_internal/`、`build/`、`dist/`、`__pycache__/`、`.pytest_cache/`、`*.log`。
+   - **CI 门禁对齐**：桌面应用仓推荐标配 `.github/workflows/ci.yml`（push/PR 自动执行单元测试与 `--smoke-test`）；若 `README.md` 挂载了 GitHub Actions CI 徽章，所指向的 workflow 文件必须真实存在。
+2. **绿色发行包（`*-release.zip`）解压根目录清洁**：
+   - 用户解压后根目录只允许保留主程序 `<DirName>.exe`、`<DirName>.exe.config`、`module.json` 以及运行时必需子目录（`_internal/`、`web/`、`config/` 等）；**严禁混入 `tests/`、`docs/`、`*.bat`、`.git/`、`__pycache__/` 或临时日志**。
 
 ---
 
@@ -496,10 +531,12 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
    - **独立应用 · 紧凑无主导航型**（如 `StarRailCalc`、`StarRailOCR`、`StarRailRunner`）：`44px ~ 48px`。
    - **独立应用 · 宽窗主导航/搜索型**（如 `StarRailMagicData`）：`52px ~ 56px`。
    - 顶栏统一采用毛玻璃底 `rgba(8, 11, 20, 0.86)` + `backdrop-filter: blur(14px)` 与星金微光底线；右侧窗控按钮统一 `32px × 28px`、圆角 `6px`，关闭键悬停红底白字（`rgba(239, 111, 124, 0.85)`）。
-   - **Toolbox 内嵌态（`html.sr-embedded`）**：隐藏自身品牌标题、拖拽区与窗口控制键；若模块自带二级导航栏，统一收紧至 `44px` 高度并左对齐，且不得强依赖 `window.pywebview`。
-3. **布局防抖与滚动条**：
+   - **Toolbox 内嵌态（`html.sr-embedded`）**：隐藏自身品牌标题、拖拽区与窗口控制键；若模块自带二级导航栏，统一收紧至 `44px` 高度并左对齐，且不得强依赖 `window.pywebview`；主容器统一采用 `height: 100vh; overflow-y: auto` 防止在 iframe 中出现内外双滚动条。
+3. **布局防抖、空态降级与窗口标题**：
    - 必须声明 `html { scrollbar-gutter: stable; overflow-x: clip; }`，防止筛选/切页导致滚动条显隐引发页面横跳。
    - 统一使用暗色细滚动条（宽 `7px`，轨道透明，滑块 `rgba(228, 195, 120, 0.22)`，悬停 `rgba(228, 195, 120, 0.44)`）。
+   - **底库缺失优雅降级**：凡强依赖 `StarRailCore` 的桌面应用，当 `<dataRoot>/data/` 缺失或分包不全时，严禁白屏或直接抛错卡死，必须渲染统一的暗色星轨引导卡片（提示通过 `StarRailToolbox` 一键同步或重新选择 `<dataRoot>`）。
+   - **独立窗口标题与任务栏图标**：独立窗显式绑定 `app.ico`，窗口标题统一格式 `<模块标准名>` 或 `<中文名> · <模块标准名>`。
 
 ### 8.4 核心控件层级与动效准则
 - **按钮三层级**：
@@ -564,7 +601,7 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
      | `StarRailMagicData` | [MingShengZouZu/StarRailMagicData](https://github.com/MingShengZouZu/StarRailMagicData) | 纯视觉图鉴观察前端（角色 / 光锥 / 遗器 / 行迹图） | `127.0.0.1:8731` |
      | `StarRailCalc` | [MingShengZouZu/StarRailCalc](https://github.com/MingShengZouZu/StarRailCalc) | 独立养成材料计算与刷取规划工作台 | `127.0.0.1:8732` |
      | `StarRailOCR` | [MingShengZouZu/StarRailOCR](https://github.com/MingShengZouZu/StarRailOCR) | 零点击背包材料与开拓力 OCR 识别工具 | `127.0.0.1:8733` |
-     | `StarRailRunner` | *即将公开* | 自动化执行器前端（驱动外部小助手刷本） | `127.0.0.1:8734` |
+     | `StarRailRunner` | [MingShengZouZu/StarRailRunner](https://github.com/MingShengZouZu/StarRailRunner) | 自动化执行器前端（驱动外部小助手刷本） | `127.0.0.1:8734` |
      ```
    - 表格下方以引用块（`>`）**必须附带指向唯一规范源 `[StarRailCore/docs/CONTRACT.md](https://github.com/MingShengZouZu/StarRailCore/blob/main/docs/CONTRACT.md)` 的外链**。
 
@@ -592,6 +629,15 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ## 修订记录
 
+- **v2.4（2026-12-02）**：
+  - **源码与工程基线**：确立版本号单点真源（桌面仓以 `module.json.version` 为准并与 `pyproject.toml`/`VERSION` 一致；`StarRailCore` 以 `VERSION` 为准）、Python 3.10+ 最低版本基线、强制 `encoding="utf-8"` 与 `os.replace` 原子写盘、`.gitignore` 公共基线与 CI workflow 真实性约束（§4.5 / §6.1 / §7.3）。
+  - **运行态、探活与生命周期补齐**：规范 `GET /api/status` 标准探活字段（§4.4）；新增 §5.3 统一 CLI 启动参数（`--no-gui` / `--port` / `--smoke-test`）、端口占用双开防闪退、双向子进程回收与日志统一落盘 `<dataRoot>/logs/<id>.log`；明确桌面仓 `module.json` 12 个基础必填键（§6.1）。
+  - **界面、网络与打包边界补齐**：明确公共 GitHub 镜像池与个人私网代理边界及请求超时/`User-Agent` 基线（§4.5）；补充底库缺失优雅降级卡片、内嵌态防双滚动条与独立窗口标题/图标规范（§8.3）；统一打包输出目录为 `dist/`、GNU 双空格 `.sha256` 格式与 `*-app-patch.zip` 清洁边界（§7.1 / §7.3）。
+- **v2.3.4（2026-12-02）**：
+  - 新增 **§7.3 仓库与发行包根目录清洁规范**：确立 Git 仓库根目录白名单（仅留元信息/配置文件，禁止散落业务源码/前端/`.bat` 及提交 `*.exe`/`*.exe.config`/`_internal/`）与绿色发行包解压根目录清洁口径，同步纳入 `check_repo_contract.py` 自动体检。
+- **v2.3.3（2026-12-02）**：
+  - 收紧单点维护铁律：规范文档彻底只留在 `StarRailCore/docs/CONTRACT.md`，下游仓库不再保留本地副本，统一外链线上规范并由根目录 `AGENTS.md` 自动指引。
+  - `StarRailRunner` 正式公开，生态互联表模板补齐其 GitHub 正式链接。
 - **v2.3.2（2026-12-02）**：
   - 将 §9.3 `README.md` 展示规范统一为 `StarRailMagicData` 视觉蓝本：居中 Hero 区（`84px` `app.svg` + `# ✦ 模块名` + `flat-square` 徽章含 `#8f9bb2` License + 页内锚点导航）+ `## 1.` ~ `## 6.` 章节骨架 + 2 图并排/`<details>` 折叠截图排版 + Mermaid 生态架构图与 4 列生态互联表。
 - **v2.3.1（2026-12-02）**：

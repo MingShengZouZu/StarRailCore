@@ -59,13 +59,13 @@ flowchart TB
 | 生态模块 | 仓库 | 职责定位 | 默认端口 |
 | :--- | :--- | :--- | :--- |
 | **`StarRailCore`（当前仓库）** | [MingShengZouZu/StarRailCore](https://github.com/MingShengZouZu/StarRailCore) | **0 号纯数据底库与三层按需分包、全生态契约总源** | 无 |
-| `StarRailToolbox` | [MingShengZouZu/StarRailToolbox](https://github.com/MingShengZouZu/StarRail-Toolbox) | 可选模块管家、多源下载器与多标签内嵌工作台 | `127.0.0.1:8730` |
-| `StarRailMagicData` | [MingShengZouZu/StarRailMagicData](https://github.com/MingShengZouZu/StarRail-MagicData) | 纯视觉图鉴观察前端（角色 / 光锥 / 遗器 / 行迹图） | `127.0.0.1:8731` |
-| `StarRailCalc` | [MingShengZouZu/StarRailCalc](https://github.com/MingShengZouZu/StarRail-Calc) | 独立养成材料计算与刷取规划工作台 | `127.0.0.1:8732` |
+| `StarRailToolbox` | [MingShengZouZu/StarRailToolbox](https://github.com/MingShengZouZu/StarRailToolbox) | 可选模块管家、多源下载器与多标签内嵌工作台 | `127.0.0.1:8730` |
+| `StarRailMagicData` | [MingShengZouZu/StarRailMagicData](https://github.com/MingShengZouZu/StarRailMagicData) | 纯视觉图鉴观察前端（角色 / 光锥 / 遗器 / 行迹图） | `127.0.0.1:8731` |
+| `StarRailCalc` | [MingShengZouZu/StarRailCalc](https://github.com/MingShengZouZu/StarRailCalc) | 独立养成材料计算与刷取规划工作台 | `127.0.0.1:8732` |
 | `StarRailOCR` | [MingShengZouZu/StarRailOCR](https://github.com/MingShengZouZu/StarRailOCR) | 零点击背包材料与开拓力 OCR 识别工具 | `127.0.0.1:8733` |
-| `StarRailRunner` | *即将公开* | 自动化执行器前端（驱动外部小助手刷本） | `127.0.0.1:8734` |
+| `StarRailRunner` | [MingShengZouZu/StarRailRunner](https://github.com/MingShengZouZu/StarRailRunner) | 自动化执行器前端（驱动外部小助手刷本） | `127.0.0.1:8734` |
 
-> 全生态统一接口契约与视觉规范见本仓库权威文档：[docs/CONTRACT.md](docs/CONTRACT.md)（v2.3.2），CSS Token 参考模板见 [docs/sr-tokens.css](docs/sr-tokens.css)。
+> 全生态统一接口契约与视觉规范见本仓库权威文档：[docs/CONTRACT.md](docs/CONTRACT.md)（v2.4），CSS Token 参考模板见 [docs/sr-tokens.css](docs/sr-tokens.css)。
 
 ---
 
@@ -79,7 +79,7 @@ flowchart TB
 
 ## 4. 快速开始（普通用户）
 
-- **普通用户**：**无需手动下载本仓库**。安装并打开 [StarRailToolbox](https://github.com/MingShengZouZu/StarRail-Toolbox)（或任意生态模块）后，由 Toolbox 按已装模块的 `requires` 自动从 GitHub Releases 拉取、校验并增量落盘至本机 `<dataRoot>/data/`。
+- **普通用户**：**无需手动下载本仓库**。安装并打开 [StarRailToolbox](https://github.com/MingShengZouZu/StarRailToolbox)（或任意生态模块）后，由 Toolbox 按已装模块的 `requires` 自动从 GitHub Releases 拉取、校验并增量落盘至本机 `<dataRoot>/data/`。
 - **开发者本地联调**：如需直接把本地打包产物同步至本机共享数据目录（按 `STARRAIL_DATA_DIR` → `STARRAIL_HUB_HOME` → `%LOCALAPPDATA%\StarRailHub\bootstrap.json` 顺序定位）：
   ```bash
   python scripts/pack.py --install-local
@@ -94,7 +94,7 @@ StarRailCore/
 ├── VERSION                         # 底库版本号
 ├── AGENTS.md                       # 本仓开发铁律（AI 对话自动加载）
 ├── docs/
-│   ├── CONTRACT.md                 # StarRailHub 全生态唯一权威规范（v2.3.2）
+│   ├── CONTRACT.md                 # StarRailHub 全生态唯一权威规范（v2.4）
 │   ├── AGENTS.template.md          # 全生态 6 仓通用规则模板
 │   └── sr-tokens.css               # StarRailHub Design System v1 CSS Token 参考模板
 ├── data/

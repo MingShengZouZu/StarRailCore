@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.3.2）。
+"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.4）。
 
 用法：
     python scripts/check_repo_contract.py <目标仓库路径> [--is-core] [--strict]
@@ -48,6 +48,33 @@ EXPECTED_EXES = {
 SCREENSHOT_EXTS = {".webp", ".png", ".jpg", ".jpeg"}
 FRONTEND_EXTS = {".html", ".htm", ".css", ".js", ".mjs", ".ts", ".tsx", ".vue", ".svelte"}
 MAX_SCREENSHOT_KB = 500
+ROOT_FILE_WHITELIST = {
+    ".gitignore",
+    ".gitattributes",
+    ".editorconfig",
+    "AGENTS.md",
+    "LICENSE",
+    "README.md",
+    "VERSION",
+    "module.json",
+    "pyproject.toml",
+    "requirements.txt",
+}
+MODULE_REQUIRED_KEYS = [
+    "id",
+    "name",
+    "version",
+    "type",
+    "description",
+    "repo",
+    "port",
+    "exe",
+    "icon",
+    "requires",
+    "optional",
+    "supportsEmbed",
+]
+DESKTOP_GITIGNORE_TOKENS = ["*.exe", "_internal", "build", "dist", "__pycache__"]
 
 
 class Reporter:
@@ -122,10 +149,12 @@ def check_readme(repo: Path, is_core: bool, rep: Reporter) -> None:
         rep.ok("README.md 隐私路径/代理检查通过")
 
     # 5. 居中 Hero 风格与 shields.io Badges 统一检查
-    if '<div align="center">' in text and re.search(r"^#\s+✦\s+StarRail", text, re.M):
-        rep.ok("README.md 顶部符合居中 Hero + 星徽标题（# ✦ ...）统一风格")
+    has_center = '<div align="center">' in text
+    has_hero_title = bool(re.search(r"^(#\s+.*StarRail|<h1[^>]*>.*StarRail)", text, re.M))
+    if has_center and has_hero_title:
+        rep.ok("README.md 顶部符合居中 Hero 统一风格")
     else:
-        rep.warn("README.md 顶部缺少居中 Hero（<div align=\"center\">）或星徽标题（# ✦ 模块名）（§9.3）")
+        rep.warn("README.md 顶部缺少居中 Hero（<div align=\"center\">）或模块主标题（§9.3）")
 
     badge_urls = re.findall(r"https://img\.shields\.io/[^\s)\"']+", text)
     if not badge_urls:
@@ -138,6 +167,15 @@ def check_readme(repo: Path, is_core: bool, rep: Reporter) -> None:
             )
         else:
             rep.ok(f"全部 {len(badge_urls)} 个 Badges 均符合 style=flat-square 规范")
+
+    # 5b. CI 徽章指向的 workflow 文件真实性检查
+    wf_refs = re.findall(r"workflow/status/[^/]+/[^/]+/([^?)\s]+)", text)
+    if wf_refs:
+        missing_wf = [w for w in wf_refs if not (repo / ".github" / "workflows" / w).is_file()]
+        if missing_wf:
+            rep.fail(f"README.md CI 徽章指向不存在的 workflow：{', '.join(missing_wf)}（§7.3）")
+        else:
+            rep.ok(f"README.md CI 徽章 workflow 文件真实存在：{', '.join(wf_refs)}")
 
     # 6. 桌面应用仓截图检查
     if not is_core:
@@ -222,6 +260,118 @@ def check_module_json(repo: Path, is_core: bool, rep: Reporter) -> None:
         else:
             rep.fail(f"module.json 声明的 icon 文件不存在：{icon_rel}")
 
+    # 必填基础键检查（Toolbox 自身可省略 supportsEmbed）
+    req_keys = [
+        k for k in MODULE_REQUIRED_KEYS
+        if not (mod_id == "toolbox" and k == "supportsEmbed")
+    ]
+    missing_keys = [k for k in req_keys if k not in data]
+    if missing_keys:
+        rep.warn(f"module.json 缺少推荐基础必填键：{', '.join(missing_keys)}（§6.1）")
+    else:
+        rep.ok("module.json 基础必填键完整（§6.1）")
+
+    # 版本号一致性检查（module.json vs VERSION / pyproject.toml）
+    mod_ver = str(data.get("version", "")).strip()
+    if mod_ver:
+        mismatches = []
+        ver_file = repo / "VERSION"
+        if ver_file.is_file():
+            v_txt = ver_file.read_text(encoding="utf-8", errors="replace").strip()
+            if v_txt != mod_ver:
+                mismatches.append(f"VERSION={v_txt}")
+        pyproj = repo / "pyproject.toml"
+        if pyproj.is_file():
+            m = re.search(
+                r'version\s*=\s*"([^"]+)"',
+                pyproj.read_text(encoding="utf-8", errors="replace"),
+            )
+            if m and m.group(1) != mod_ver:
+                mismatches.append(f"pyproject.toml={m.group(1)}")
+        if mismatches:
+            rep.fail(
+                f"版本号漂移：module.json={mod_ver} 与 {', '.join(mismatches)} 不一致（§6.1）"
+            )
+        else:
+            rep.ok(f"版本号单点一致：{mod_ver}")
+
+
+def check_governance_files(repo: Path, is_core: bool, rep: Reporter) -> None:
+    """检查单点规范维护（CONTRACT.md 只留 Core）与 AGENTS.md 自动注入。"""
+    if (repo / "AGENTS.md").is_file():
+        rep.ok("根目录已配置 AGENTS.md（新对话自动加载生态铁律）")
+    else:
+        rep.warn("根目录缺少 AGENTS.md，建议复制 StarRailCore/docs/AGENTS.template.md 补齐")
+
+    if not is_core:
+        copies = [
+            str(p.relative_to(repo))
+            for p in repo.rglob("CONTRACT.md")
+            if ".git" not in p.parts and "node_modules" not in p.parts and ".venv" not in p.parts
+        ]
+        if copies:
+            rep.fail(
+                f"下游仓库不应保留本地 CONTRACT.md 副本（应只留在 StarRailCore）：{', '.join(copies)}"
+            )
+        else:
+            rep.ok("无本地 CONTRACT.md 副本（符合规范单点维护铁律）")
+
+
+def check_root_cleanliness(repo: Path, rep: Reporter) -> None:
+    """检查 Git 仓库根目录清洁度（§7.3）：仅保留白名单元信息/配置文件，禁止提交构建产物。"""
+    if not (repo / ".git").exists():
+        return
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo), "ls-files"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return
+    except OSError:
+        return
+
+    root_tracked = sorted(
+        f for f in proc.stdout.splitlines() if f and "/" not in f and "\\" not in f
+    )
+    bad_artifacts = [
+        f for f in root_tracked
+        if f.lower().endswith((".exe", ".exe.config", ".log", ".zip", ".sha256"))
+    ]
+    non_whitelist = [
+        f for f in root_tracked
+        if f not in ROOT_FILE_WHITELIST and f not in bad_artifacts
+    ]
+
+    if bad_artifacts:
+        rep.fail(
+            f"根目录存在不应提交进 Git 的运行/构建产物：{', '.join(bad_artifacts)}（§7.3）"
+        )
+    if non_whitelist:
+        rep.fail(
+            f"根目录存在非白名单散落文件（应归入子目录）：{', '.join(non_whitelist)}（§7.3）"
+        )
+    if not bad_artifacts and not non_whitelist:
+        rep.ok("仓库根目录清洁，全部已跟踪文件均符合 §7.3 白名单")
+
+
+def check_gitignore_baseline(repo: Path, is_core: bool, rep: Reporter) -> None:
+    """检查桌面应用仓 .gitignore 公共基线（§7.3）。"""
+    gi_path = repo / ".gitignore"
+    if not gi_path.is_file():
+        rep.fail("缺少 .gitignore 文件")
+        return
+    if is_core:
+        return
+    gi_txt = gi_path.read_text(encoding="utf-8", errors="replace")
+    missing = [tok for tok in DESKTOP_GITIGNORE_TOKENS if tok not in gi_txt]
+    if missing:
+        rep.warn(f".gitignore 缺少桌面仓公共基线条目：{', '.join(missing)}（§7.3）")
+    else:
+        rep.ok(".gitignore 覆盖全部桌面仓公共基线（§7.3）")
+
 
 def check_ui_sync_reminder(repo: Path, is_core: bool, rep: Reporter) -> None:
     if is_core or not (repo / ".git").exists():
@@ -270,6 +420,9 @@ def main() -> int:
     print(f"=== StarRailHub 规范体检：{repo.name} ({'Core 纯数据仓' if is_core else '桌面应用仓'}) ===")
 
     rep = Reporter()
+    check_governance_files(repo, is_core, rep)
+    check_root_cleanliness(repo, rep)
+    check_gitignore_baseline(repo, is_core, rep)
     check_readme(repo, is_core, rep)
     check_module_json(repo, is_core, rep)
     check_ui_sync_reminder(repo, is_core, rep)
