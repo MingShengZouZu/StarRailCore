@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""StarRailData 一键更新入口（显式、可控制）。
+"""StarRailCore 一键更新入口（显式、可控制）。
 
 默认：拉取最新解包数据 → 重建 → 与更新前对比 → 数据自检 → 写入更新日志。
 页面「更新」页通过 scripts/serve.py 的 /api/update 调它（本地服务，按钮触发）。
@@ -39,7 +39,7 @@ LOG_JSON = os.path.join(ROOT, "data", "update-log.json")
 BACKUP_DIR = os.path.join(ROOT, "data", ".backup")
 OFFICIAL = "https://act-api-takumi.mihoyo.com/event/rpgcultivate"
 
-UA = {"User-Agent": "StarRailData/1.0 (+local update tool)",
+UA = {"User-Agent": "StarRailCore/1.0 (+local update tool)",
       "x-rpc-lang": "zh-cn", "Referer": "https://act.mihoyo.com/"}
 
 
