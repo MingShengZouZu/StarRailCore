@@ -1,4 +1,4 @@
-# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.3）
+# StarRailHub 生态架构与 StarRailCore 数据对接规范（v2.3.1）
 
 > 本文档是 `StarRailHub` 全生态（`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 及未来任意独立模块）的**统一架构与接口契约**，合并了生态模块化治理、共享数据目录、**0 号纯数据底库 `StarRailCore` 三层分包协议**、轻 Hub 协议、安全基线、**Toolbox 多标签内嵌宿主协议**、发版规范、**统一视觉设计语言（StarRailHub Design System v1）**与**GitHub 仓库主页展示规范**。
 >
@@ -522,31 +522,60 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 ### 9.1 语言、命名与隐私底线
 1. **统一简体中文**：所有仓库的 About 简介、`README.md` 与 GitHub Release 正文统一使用**简体中文**。
 2. **命名对齐第 0 节**：统一使用无连字符 PascalCase（`StarRailHub`、`StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner`），不得在新建或修订文案中使用已淘汰旧名。
-3. **零隐私泄露**：严禁在 README、截图、示例配置或 Release 中暴露本机用户名、开发者个人目录或私网代理配置；示例路径统一写作 `<dataRoot>`、`D:\StarRailHubData` 或 `%LOCALAPPDATA%\StarRailHub`。
+3. **零隐私泄露**：严禁在 README、截图、示例配置或 Release 中暴露本机用户名、开发者个人目录、游戏 UID 或私网代理配置；示例路径统一写作 `<dataRoot>`、`D:\StarRailHubData` 或 `%LOCALAPPDATA%\StarRailHub`。
 
-### 9.2 仓库 About 与 Topics 规范
+### 9.2 GitHub 仓库主页与 About / Topics 门面规范
 - **About 简介标准句式**：
   `【StarRailHub 生态】<一句话核心定位> —— <核心能力/亮点>（<架构特征>）`
+- **About Website 字段**：默认留空；若需填写，统一指向 `StarRailCore` 的最新规范地址或本仓库 Releases 页，不放个人临时链接。
 - **Topics 必选公共标签**：`starrail`、`honkai-star-rail`、`starrailhub`（再补充 2~4 个模块专属标签，如 `dataset`、`encyclopedia`、`calculator`、`ocr`、`runner`、`toolbox`）。
+- **右侧栏显示开关**：统一仅保留 `Releases`（关闭未使用的 `Packages`、`Deployments`、`Environments`），保持仓库主页整洁聚焦。
+- **Social Preview（分享封面图，可选）**：默认留空；若制作封面图，须遵循第 8 节深空黑曜石底（`#080b14`）+ 香槟星轨金（`#e4c378`）风格。
 
-### 9.3 `README.md` 标准 7 段结构
-各仓库 `README.md` 保持一致的信息层级与阅读顺序：
+### 9.3 `README.md` 标准 7 段结构（全生态统一风格）
+各仓库 `README.md` 保持一致的排版、视觉层级与阅读顺序（默认**左对齐** Markdown 排版，不使用大段内联 HTML 居中花哨头图）：
 
-1. **标题与徽章区**：中英文模块名 + Badges（Latest Release、Windows/Platform、License、CI）+ 一句话产品定位。
-2. **视觉预览 / 数据概览**：
-   - **桌面应用仓**：放 1~3 张当前大版本的最新无边框暗色界面截图（存于 `docs/screenshots/`，大版本改版必须同步更新，严禁保留过期截图）。
-   - **纯数据仓（`StarRailCore`）**：改为展示当前数据统计表（角色/光锥/材料/遗器数量）与三层分包体积说明表。
-3. **StarRailHub 生态全家桶导航**：
-   - 统一附精简生态分工说明与**生态仓库互联表**（列出 `StarRailCore`、`StarRailToolbox`、`StarRailMagicData`、`StarRailCalc`、`StarRailOCR`、`StarRailRunner` 的仓库链接、职责与默认端口，并将当前仓库加粗标注）。
-   - **防死链约定**：尚未公开建仓的模块先用纯文本占位（标注「即将公开」），待仓库正式公开后再补超链接，避免 README 出现 404。
-4. **核心功能与边界**：3~5 条精炼功能点，明确说明“做什么”与“不做什么”。
+1. **标题、图标与徽章区**：
+   - 标题：`# <模块标准名>`（桌面应用仓可选在标题前或标题下行内嵌 `32px ~ 48px` 本模块 `app.svg` 图标，不放宽幅横幅图）。
+   - **Badges 统一参数与配色**（`shields.io`，强制 `style=flat-square`，配色对齐第 8 节 Design System）：
+     - `Latest Release`：香槟金 `#e4c378`
+     - `Platform`（如 `Windows`）或 `Schema`（`StarRailCore` 用 `starrail-core-v1`）：科技蓝 `#6ea8fe`
+     - `CI`：GitHub Actions Workflow Status（`label=CI`）
+     - `License`（`MIT`）：翠绿 `#34d399`
+   - 紧接一行**加粗一句话产品定位**，并以 `---` 分隔。
+
+2. **视觉预览 / 数据概览（大改必同步约束）**：
+   - **桌面应用仓**：放 **1~3 张**当前版本的无边框暗色界面截图，统一存放在 `docs/screenshots/`（推荐 `.webp` 或压缩后的 `.png`，单图建议 ≤ 500 KB，文件名语义化如 `main.webp`、`detail.webp`，严禁暴露游戏 UID 与本机真实路径）。
+   - **发版同步硬约束**：**凡是界面发生大改（布局重构、视觉主题调整、核心交互/页面增删），必须在发布该版本前同步重新截取最新界面图、替换过期截图，并同步修订 README 中的功能描述与快速开始说明**；严禁发布新大版本却在仓库主页遗留旧版截图或过时文案。
+   - **纯数据仓（`StarRailCore`）**：改为展示当前版本数据统计表（角色/光锥/材料/遗器/校验项数量）与三层分包体积说明表，并在数据大版本更新时同步刷新数值。
+
+3. **StarRailHub 生态全家桶导航（标准模板）**：
+   - 首句简述生态单向解耦架构，并**必须附带指向唯一规范源 `[docs/CONTRACT.md](https://github.com/MingShengZouZu/StarRailCore/blob/main/docs/CONTRACT.md)` 的链接**。
+   - 统一采用以下 **4 列标准生态互联表**（将**当前仓库整行加粗**并在职责末尾标注`（本仓库）`；尚未公开建仓的模块用纯文本标注`（即将公开）`防止 404；旧仓在 GitHub 尚未重命名期间，展示文本统一写无连字符新名、超链接暂指当前真实 URL，改名后同步更新）：
+     ```markdown
+     | 模块 | 职责定位 | 类型 | 默认本地端口 |
+     |---|---|---|---|
+     | [StarRailCore](https://github.com/MingShengZouZu/StarRailCore) | 0 号纯数据与三层素材底库 / 生态契约总源 | `data-pack` | 无（`0`） |
+     | [StarRailToolbox](https://github.com/MingShengZouZu/StarRailToolbox) | 可选模块管家、多源测速下载器与多标签内嵌工作台 | `standalone-app` | `127.0.0.1:8730` |
+     | [StarRailMagicData](https://github.com/MingShengZouZu/StarRailMagicData) | 纯视觉图鉴与数据观察前端（零内置数据/零计算） | `standalone-app` | `127.0.0.1:8731` |
+     | [StarRailCalc](https://github.com/MingShengZouZu/StarRailCalc) | 独立养成计算与刷取规划工作台 | `standalone-app` | `127.0.0.1:8732` |
+     | [StarRailOCR](https://github.com/MingShengZouZu/StarRailOCR) | 零点击背包材料与开拓力/燃料 OCR 识别工具 | `standalone-app` | `127.0.0.1:8733` |
+     | StarRailRunner（即将公开） | 自动化执行器前端（驱动外部小助手刷本） | `standalone-app` | `127.0.0.1:8734` |
+     ```
+
+4. **核心功能与边界**：3~5 条精炼要点，明确说明“做什么”与“不做什么”。
+
 5. **快速开始（面向普通用户）**：
-   - **桌面应用仓**：优先推荐通过 `StarRailToolbox` 一键安装与同步 `StarRailCore` 底库；同时给出独立下载 `<DirName>-*-release.zip` 解压双击 EXE 运行的步骤与 `<dataRoot>` 首次引导说明。
+   - **`StarRailToolbox` 自身**：直接引导用户从 GitHub Releases 下载完整包 `StarRailToolbox-*-release.zip`，解压后双击 `StarRailToolbox.exe` 启动，并在首次引导中选择共享目录 `<dataRoot>` 后一键安装其他模块。
+   - **其他桌面应用仓**：优先推荐通过 `StarRailToolbox` 一键安装并自动同步 `StarRailCore` 底库；同时给出独立使用步骤（下载对应 `assetPattern` 完整包 `<DirName>-*-release.zip`，区分于增量补丁 `*-patch.zip`，解压双击 `<DirName>.exe` 运行与 `<dataRoot>` 首次引导）。
    - **纯数据仓（`StarRailCore`）**：明确说明普通用户无需手动下载，由 `StarRailToolbox` 按模块 `requires` 自动拉取并校验落盘至 `<dataRoot>/data/`；同时给出开发者本地同步命令（`python scripts/pack.py --install-local`）。
-6. **开发、测试与打包**：精简目录树 + 本地启动、自动化测试与打包命令。
-7. **免责与开源协议**：声明游戏美术与文本版权归属米哈游（HoYoverse），本项目仅作非商业工具与数据展示，附上游致谢与 License 链接。
 
-### 9.4 GitHub Release 发布页标准格式
+6. **开发、测试与打包**：精简目录树 + 本地启动、自动化测试与打包命令。
+
+7. **免责声明与开源协议**：声明游戏美术与文本版权归属米哈游（HoYoverse），本项目仅作非商业工具与数据展示，附上游致谢与 `LICENSE` 链接。
+
+### 9.4 GitHub Release 发布页标准格式与发版前同步门禁
+- **发版前主页同步门禁**：每次打 Tag 发版前须自检：① 若 UI/功能大改，`docs/screenshots/` 与 `README.md` 已同步更新；② About 简介与生态互联表无死链、无旧名；③ Release 资产命名符合第 7 节约定且附带 `.sha256`。
 - **标题格式**：`v<x.y.z> — <一句简体中文核心摘要>`
 - **正文骨架**：
   1. `## 核心更新`（面向用户的可见变化）
@@ -558,6 +587,9 @@ Toolbox 的启动台与商店列表（`/api/modules/<id>/icon`）按以下优先
 
 ## 修订记录
 
+- **v2.3.1（2026-12-02）**：
+  - 细化第 9 节 GitHub 仓库主页规范：定死 Badges 风格与星轨配色、左对齐排版、可直接复制的 4 列生态互联表模板（含 `CONTRACT.md` 必选外链与改名过渡期规则）、截图格式/体积/脱敏口径、右侧栏门面开关与 `StarRailToolbox` 快速开始说明。
+  - 新增**界面大改发版同步硬约束**（§9.3 / §9.4）：UI/布局/核心交互大改时，发版前必须同步替换 `docs/screenshots/` 截图并更新 `README.md` 描述。
 - **v2.3（2026-12-02）**：
   - **全生态命名统一为无连字符 PascalCase**（`StarRailCore` / `StarRailToolbox` / `StarRailMagicData` / `StarRailCalc` / `StarRailOCR` / `StarRailRunner`），旧带连字符名归入 `aliases` 过渡兼容。
   - **正式纳入 `StarRailRunner`（`:8734`）**，并在 `<dataRoot>/user/` 预留跨模块刷取计划契约 `farm_plan.json`（`starrail-farm-plan-v1`）。

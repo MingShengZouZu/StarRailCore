@@ -36,7 +36,7 @@
 
 ## StarRailHub 生态全家桶导航
 
-`StarRailHub` 全生态采用**彻底单向解耦**架构：所有模块平等独立运行，通过 `%LOCALAPPDATA%\StarRailHub\bootstrap.json` 共享同一份 `<dataRoot>` 数据与存档目录，并统一遵循本仓库维护的权威规范 **[docs/CONTRACT.md](docs/CONTRACT.md)（v2.3）**。
+`StarRailHub` 全生态采用**彻底单向解耦**架构：所有模块平等独立运行，通过 `%LOCALAPPDATA%\StarRailHub\bootstrap.json` 共享同一份 `<dataRoot>` 数据与存档目录，并统一遵循本仓库维护的权威规范 **[docs/CONTRACT.md](docs/CONTRACT.md)（v2.3.1）**。
 
 | 模块 | 职责定位 | 类型 | 默认本地端口 |
 |---|---|---|---|
@@ -75,7 +75,7 @@
 StarRailCore/
 ├── VERSION                    # 底库版本号
 ├── docs/
-│   ├── CONTRACT.md            # StarRailHub 全生态唯一权威规范（v2.3）
+│   ├── CONTRACT.md            # StarRailHub 全生态唯一权威规范（v2.3.1）
 │   └── sr-tokens.css          # StarRailHub Design System v1 CSS Token 参考模板
 ├── data/
 │   ├── raw/                   # 上游原始 JSON 快照

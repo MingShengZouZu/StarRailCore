@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""StarRailHub 跨仓规范体检脚本（对齐 docs/CONTRACT.md v2.3.1）。
+
+用法：
+    python scripts/check_repo_contract.py <目标仓库路径> [--is-core] [--strict]
+
+说明：
+    - 零外部依赖（仅使用 Python 标准库），可在任意 StarRailHub 仓库发版前一键运行。
+    - 检查项覆盖：README 门面规范（§9）、module.json 注册表契约（§6）、隐私防泄露、
+      桌面仓截图体积与引用、以及前端改动未同步截图/README 的发版提醒。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import List, Tuple
+
+ECOSYSTEM_MODULES = [
+    "StarRailCore",
+    "StarRailToolbox",
+    "StarRailMagicData",
+    "StarRailCalc",
+    "StarRailOCR",
+    "StarRailRunner",
+]
+
+EXPECTED_PORTS = {
+    "toolbox": 8730,
+    "magicdata": 8731,
+    "calc": 8732,
+    "ocr": 8733,
+    "runner": 8734,
+}
+
+EXPECTED_EXES = {
+    "toolbox": "StarRailToolbox.exe",
+    "magicdata": "StarRailMagicData.exe",
+    "calc": "StarRailCalc.exe",
+    "ocr": "StarRailOCR.exe",
+    "runner": "StarRailRunner.exe",
+}
+
+SCREENSHOT_EXTS = {".webp", ".png", ".jpg", ".jpeg"}
+FRONTEND_EXTS = {".html", ".htm", ".css", ".js", ".mjs", ".ts", ".tsx", ".vue", ".svelte"}
+MAX_SCREENSHOT_KB = 500
+
+
+class Reporter:
+    def __init__(self) -> None:
+        self.passes: List[str] = []
+        self.warns: List[str] = []
+        self.fails: List[str] = []
+
+    def ok(self, msg: str) -> None:
+        self.passes.append(msg)
+        print(f"[PASS] {msg}")
+
+    def warn(self, msg: str) -> None:
+        self.warns.append(msg)
+        print(f"[WARN] {msg}")
+
+    def fail(self, msg: str) -> None:
+        self.fails.append(msg)
+        print(f"[FAIL] {msg}")
+
+
+def check_readme(repo: Path, is_core: bool, rep: Reporter) -> None:
+    readme_path = repo / "README.md"
+    if not readme_path.is_file():
+        rep.fail("缺少 README.md")
+        return
+
+    text = readme_path.read_text(encoding="utf-8", errors="replace")
+    if len(text.strip()) < 100:
+        rep.fail("README.md 内容过短，不符合 §9.3 标准 7 段结构")
+        return
+    rep.ok("存在 README.md")
+
+    # 1. CONTRACT.md 外链检查
+    if "CONTRACT.md" in text:
+        rep.ok("README.md 已包含 CONTRACT.md 规范链接")
+    else:
+        rep.fail("README.md 缺少指向 StarRailCore/docs/CONTRACT.md 的规范链接（§9.3 第 3 段）")
+
+    # 2. 生态互联表 6 模块齐备性检查
+    missing_mods = [m for m in ECOSYSTEM_MODULES if m not in text]
+    if not missing_mods:
+        rep.ok("README.md 生态互联表包含全部 6 个无连字符标准模块名")
+    else:
+        rep.fail(f"README.md 生态互联表缺少模块：{', '.join(missing_mods)}")
+
+    # 3. 禁止已淘汰旧名
+    legacy_hits: List[str] = []
+    if re.search(r"\bStarRailData\b", text):
+        legacy_hits.append("StarRailData")
+    if re.search(r"\bStarRail-DataHub\b", text):
+        legacy_hits.append("StarRail-DataHub")
+    if legacy_hits:
+        rep.fail(f"README.md 包含已淘汰旧名：{', '.join(legacy_hits)}（§0 / §9.1）")
+    else:
+        rep.ok("README.md 未发现已淘汰旧名")
+
+    # 4. 隐私泄露检测（本机路径 / 私网代理）
+    privacy_patterns: List[Tuple[str, str]] = [
+        (r"[A-Za-z]:\\Users\\[^\\\s`\"')]+", "Windows 个人用户目录路径"),
+        (r"/Users/[^/\s`\"')]+", "macOS 个人用户目录路径"),
+        (r"ghfast\.top", "私网/个人代理域名 ghfast.top"),
+        (r"\b192\.168\.\d+\.\d+\b", "局域网私网 IP"),
+    ]
+    leaks = []
+    for pat, label in privacy_patterns:
+        if re.search(pat, text):
+            leaks.append(label)
+    if leaks:
+        rep.fail(f"README.md 疑似存在隐私泄露：{', '.join(leaks)}（§9.1 第 3 条）")
+    else:
+        rep.ok("README.md 隐私路径/代理检查通过")
+
+    # 5. shields.io Badges 风格统一检查
+    badge_urls = re.findall(r"https://img\.shields\.io/[^\s)\"']+", text)
+    if not badge_urls:
+        rep.warn("README.md 未检测到 shields.io Badges（§9.3 第 1 段建议配置）")
+    else:
+        bad_badges = [u for u in badge_urls if "style=flat-square" not in u]
+        if bad_badges:
+            rep.warn(
+                f"检测到 {len(bad_badges)} 个徽章未使用 style=flat-square（§9.3 第 1 段要求统一风格）"
+            )
+        else:
+            rep.ok(f"全部 {len(badge_urls)} 个 Badges 均符合 style=flat-square 规范")
+
+    # 6. 桌面应用仓截图检查
+    if not is_core:
+        shot_dir = repo / "docs" / "screenshots"
+        if not shot_dir.is_dir():
+            rep.warn("桌面应用仓缺少 docs/screenshots/ 目录（§9.3 第 2 段）")
+        else:
+            shots = [
+                p for p in shot_dir.iterdir()
+                if p.is_file() and p.suffix.lower() in SCREENSHOT_EXTS
+            ]
+            if not shots:
+                rep.warn("docs/screenshots/ 目录内无有效截图文件（.webp/.png/.jpg）")
+            else:
+                oversized = [
+                    f"{p.name} ({p.stat().st_size / 1024:.0f} KB)"
+                    for p in shots
+                    if p.stat().st_size > MAX_SCREENSHOT_KB * 1024
+                ]
+                if oversized:
+                    rep.warn(
+                        f"以下截图超过 {MAX_SCREENSHOT_KB} KB 建议上限：{', '.join(oversized)}"
+                    )
+                else:
+                    rep.ok(f"docs/screenshots/ 共 {len(shots)} 张截图，体积均 ≤ {MAX_SCREENSHOT_KB} KB")
+
+        if "docs/screenshots/" in text:
+            rep.ok("README.md 已引用 docs/screenshots/ 视觉预览图")
+        else:
+            rep.warn("README.md 未引用 docs/screenshots/ 截图（§9.3 第 2 段）")
+
+
+def check_module_json(repo: Path, is_core: bool, rep: Reporter) -> None:
+    mod_path = repo / "module.json"
+    if not mod_path.is_file():
+        if is_core:
+            rep.ok("纯数据仓无 module.json（符合 §1 / §6）")
+        else:
+            rep.warn("未在仓库根目录找到 module.json（若为桌面应用仓，请按 §6 补充）")
+        return
+
+    try:
+        data = json.loads(mod_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        rep.fail(f"module.json 解析失败：{exc}")
+        return
+
+    if not isinstance(data, dict):
+        rep.fail("module.json 根节点必须为 JSON 对象")
+        return
+    rep.ok("module.json JSON 格式合法")
+
+    if "dataPacks" in data:
+        rep.fail("module.json 使用了已废止字段 dataPacks，请改用 requires / optional（§6）")
+    else:
+        rep.ok("module.json 未使用废止字段 dataPacks")
+
+    mod_id = data.get("id")
+    if isinstance(mod_id, str) and mod_id in EXPECTED_PORTS:
+        port = data.get("port")
+        if port == EXPECTED_PORTS[mod_id]:
+            rep.ok(f"module.json 端口对齐：{mod_id} -> {port}")
+        else:
+            rep.fail(
+                f"module.json 端口漂移：{mod_id} 期望 {EXPECTED_PORTS[mod_id]}，实际 {port}"
+            )
+
+        exe = data.get("exe")
+        if exe == EXPECTED_EXES[mod_id]:
+            rep.ok(f"module.json exe 命名对齐：{exe}")
+        elif exe:
+            rep.warn(
+                f"module.json exe 为 {exe}，建议统一为无连字符标准名 {EXPECTED_EXES[mod_id]}"
+            )
+        else:
+            rep.fail(f"module.json 缺少 exe 字段（期望 {EXPECTED_EXES[mod_id]}）")
+
+    icon_rel = data.get("icon")
+    if isinstance(icon_rel, str) and icon_rel.strip():
+        if (repo / icon_rel).is_file():
+            rep.ok(f"module.json icon 文件存在：{icon_rel}")
+        else:
+            rep.fail(f"module.json 声明的 icon 文件不存在：{icon_rel}")
+
+
+def check_ui_sync_reminder(repo: Path, is_core: bool, rep: Reporter) -> None:
+    if is_core or not (repo / ".git").exists():
+        return
+
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(repo), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0:
+            return
+        changed = [line[3:].strip() for line in proc.stdout.splitlines() if len(line) > 3]
+    except OSError:
+        return
+
+    if not changed:
+        return
+
+    ui_changed = [p for p in changed if Path(p).suffix.lower() in FRONTEND_EXTS]
+    docs_updated = any(
+        p.startswith("docs/screenshots/") or p == "README.md" for p in changed
+    )
+    if ui_changed and not docs_updated:
+        rep.warn(
+            f"工作区检测到 {len(ui_changed)} 个前端文件改动但未同步 docs/screenshots/ 或 README.md；"
+            "若属于界面大改，发版前请务必更新截图与说明（§9.3 / §9.4）"
+        )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="StarRailHub 跨仓规范体检脚本")
+    parser.add_argument("repo", nargs="?", default=".", help="目标仓库路径（默认当前目录）")
+    parser.add_argument("--is-core", action="store_true", help="按 0 号纯数据仓 StarRailCore 口径检查")
+    parser.add_argument("--strict", action="store_true", help="将 WARN 也视为非零退出码")
+    args = parser.parse_args()
+
+    repo = Path(args.repo).resolve()
+    if not repo.is_dir():
+        print(f"[FAIL] 目录不存在：{repo}", file=sys.stderr)
+        return 2
+
+    is_core = args.is_core or repo.name == "StarRailCore"
+    print(f"=== StarRailHub 规范体检：{repo.name} ({'Core 纯数据仓' if is_core else '桌面应用仓'}) ===")
+
+    rep = Reporter()
+    check_readme(repo, is_core, rep)
+    check_module_json(repo, is_core, rep)
+    check_ui_sync_reminder(repo, is_core, rep)
+
+    print(
+        f"=== 汇总：{len(rep.passes)} PASS / {len(rep.warns)} WARN / {len(rep.fails)} FAIL ==="
+    )
+    if rep.fails:
+        return 1
+    if args.strict and rep.warns:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
